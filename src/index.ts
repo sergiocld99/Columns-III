@@ -61,6 +61,14 @@ type RivalName = keyof typeof RIVALS
 let rivalName: RivalName = "Sphinx"
 loadRivalImgs(rivalName)
 
+// Accepts any image size: fills the box with the centered square of the image, without distortion
+function drawRivalImg(img: HTMLImageElement) {
+    const side = Math.min(img.naturalWidth, img.naturalHeight)
+    const sx = (img.naturalWidth - side) / 2
+    const sy = (img.naturalHeight - side) / 2
+    characterCtx.drawImage(img, sx, sy, side, side, 0, 0, characterCanvas.width, characterCanvas.height)
+}
+
 // Used when the rival has no images
 function drawRivalName(scared: boolean, happy: boolean) {
     characterCtx.fillStyle = scared ? "red" : happy ? "aqua" : "white"
@@ -148,7 +156,7 @@ setInterval(() => {
     const wanted = scared && characterTick ? rivalImgs[1] : happy ? rivalImgs[2] : rivalImgs[0]
     const resource = [wanted, rivalImgs[0]].find(isLoaded)
 
-    if (resource) characterCtx.drawImage(resource, 0, 0, 231, 231, 0, 0, 150, 150)
+    if (resource) drawRivalImg(resource)
     else drawRivalName(scared, happy)
 
     // time
