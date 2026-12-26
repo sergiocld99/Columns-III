@@ -168,7 +168,7 @@ export default abstract class CpuPlayer extends Player {
 
     private speedUp(){
         if (this.fallingBlock.row > this.getMinRowForSpeeding()){
-            this.speed = this.maxSpeed / (this.poisoned ? 2 : 1)
+            this.speed = this.maxSpeed / (this.isPunished() ? 2 : 1)
         }
     }
 
@@ -176,14 +176,14 @@ export default abstract class CpuPlayer extends Player {
         this.speed = 0.10
     }
 
-    drawBoard(imgJewels: HTMLImageElement[]): void {
+    protected drawBoardContent(imgJewels: HTMLImageElement[]): void {
         // show target col
         if (this.sfx.stage < 4 && this.targetCol >= 0){
             this.boardCtx.fillStyle = "#0B170F"
             this.boardCtx.fillRect(50*this.targetCol,0,50,13*50)
         }
 
-        super.drawBoard(imgJewels)
+        super.drawBoardContent(imgJewels)
     }
 
     protected abstract manageMagicStone(topCell: Jewel | null): MagicStoneJewels

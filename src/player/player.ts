@@ -8,13 +8,23 @@ import SFX from "../sfx";
 import BlockGenerator from "../block/blockGenerator";
 import MagicStone from "../block/magicStone";
 
+const PUNISHMENT_MS = 12000
+const FLIP_STEP = 0.1   // per frame, from 1 (normal) to -1 (upside down)
+
 export default abstract class Player {
     nextBlock: NextBlock
     fallingBlock: FallingBlock
     board: Board
     autoPush: boolean
     maxSpeed = 0.5
+
+    // punishments: black and white jewels, and board upside down
     poisoned = false
+    flipped = false
+    private poisonTimeout: number | undefined
+    private flipTimeout: number | undefined
+    private flipScale = 1
+
     private blockBroken = false
     private burst: BlockBurst | null = null
 
@@ -155,11 +165,11 @@ export default abstract class Player {
                     this.nextBlock = new MagicStone()
                 }
 
-                // poison if multiplier if clearing chain was at least 3
+                // punish opponent if clearing chain was at least 3
                 if (this.multiplier > 11){
                     setTimeout(() => {
                         this.sfx.playPoisoned()
-                        this.opponent?.poison()
+                        this.opponent?.punish()
                     }, 500)
                 }
             }
@@ -247,11 +257,36 @@ export default abstract class Player {
         this.opponent.breakFallingBlock()
     }
 
+    // random punishment, choosing the other one if there is already one active
+    protected punish(){
+        const flip = this.poisoned === this.flipped ? Math.random() < 0.5 : this.poisoned
+        if (flip) this.flip()
+        else this.poison()
+    }
+
     protected poison(){
         this.poisoned = true
-        setTimeout(() => {
-            this.poisoned = false
-        }, 12000)
+        clearTimeout(this.poisonTimeout)
+        this.poisonTimeout = window.setTimeout(() => this.poisoned = false, PUNISHMENT_MS)
+    }
+
+    // visual only: the board logic and the controls do not change
+    protected flip(){
+        this.flipped = true
+        clearTimeout(this.flipTimeout)
+        this.flipTimeout = window.setTimeout(() => this.flipped = false, PUNISHMENT_MS)
+    }
+
+    isPunished(): boolean {
+        return this.poisoned || this.flipped
+    }
+
+    private clearPunishments(){
+        clearTimeout(this.poisonTimeout)
+        clearTimeout(this.flipTimeout)
+        this.poisoned = false
+        this.flipped = false
+        this.flipScale = 1
     }
 
     // -------------------------------------
@@ -268,15 +303,35 @@ export default abstract class Player {
     }
 
     isScared(): boolean {
-        return this.poisoned || this.board.hasJewelsInRow(2,1)
+        return this.isPunished() || this.board.hasJewelsInRow(2,1)
     }
 
     drawNextBlock(imgJewels: HTMLImageElement[]) {
         this.nextCtx.clearRect(0, 0, this.nextEl.width, this.nextEl.height)
+        this.nextCtx.save()
+        this.applyFlip(this.nextCtx, this.nextEl.height)
         this.nextBlock.draw(imgJewels, this.nextCtx, this.poisoned)
+        this.nextCtx.restore()
     }
 
     drawBoard(imgJewels: HTMLImageElement[]) {
+        // turn gradually when the punishment starts or ends
+        if (this.flipped) this.flipScale = Math.max(this.flipScale - FLIP_STEP, -1)
+        else this.flipScale = Math.min(this.flipScale + FLIP_STEP, 1)
+
+        this.boardCtx.save()
+        this.applyFlip(this.boardCtx, this.boardEl.height)
+        this.drawBoardContent(imgJewels)
+        this.boardCtx.restore()
+    }
+
+    private applyFlip(ctx: CanvasRenderingContext2D, height: number) {
+        ctx.translate(0, height / 2)
+        ctx.scale(1, this.flipScale)
+        ctx.translate(0, -height / 2)
+    }
+
+    protected drawBoardContent(imgJewels: HTMLImageElement[]) {
         this.ticks++
         this.board.draw(imgJewels, this.boardCtx, this.ticks, this.poisoned)
 
@@ -320,7 +375,7 @@ export default abstract class Player {
         this.timesInState = 0
         this.ticks = 0
         this.multiplier = 3
-        this.poisoned = false
+        this.clearPunishments()
         this.burst = null
     }
 
