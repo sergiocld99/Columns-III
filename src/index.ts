@@ -44,20 +44,24 @@ function loadImgJewels(stage: number) {
 // Player 2 GFX
 const characterCanvas = document.getElementsByClassName("enemy-box")[0] as HTMLCanvasElement
 const characterCtx = characterCanvas.getContext("2d")!
-const sphinxImgs = Array(3)
+let rivalImgs: HTMLImageElement[] = []
 
-for (let i=0; i<sphinxImgs.length; i++) {
-    let img = new Image()
-    img.src = `gfx/sphinx-${i+1}.png`
-    sphinxImgs[i] = img
+// 1: normal, 2: scared, 3: happy
+function loadRivalImgs(name: string) {
+    rivalImgs = [1, 2, 3].map(i => {
+        let img = new Image()
+        img.src = `gfx/${name.toLowerCase()}-${i}.png`
+        return img
+    })
 }
 
 // Rivals available for player 2 (keys match the options of the rival selector)
 const RIVALS = { Sphinx, Mommy, Witch, Scorpion, Spider }
 type RivalName = keyof typeof RIVALS
 let rivalName: RivalName = "Sphinx"
+loadRivalImgs(rivalName)
 
-// Only Sphinx has images, so the other rivals show their name
+// Used when the rival has no images
 function drawRivalName(scared: boolean, happy: boolean) {
     characterCtx.fillStyle = scared ? "red" : happy ? "aqua" : "white"
     characterCtx.font = "bold 26px Arial"
@@ -96,6 +100,7 @@ function startMatch(manual: boolean) {
     if (manual) player1 = new ManualPlayer(document, "left", sfx, blockGenerator)
 
     rivalName = rivalSelect.value as RivalName
+    loadRivalImgs(rivalName)
     player2 = new RIVALS[rivalName](document, "right", sfx, blockGenerator, 1)
 
     player1.opponent = player2
@@ -138,14 +143,13 @@ setInterval(() => {
     const scared = player2.isScared() && player1.board.matrix[0][2] === null
     const happy = !scared && player1.isScared()
 
-    if (rivalName === "Sphinx"){
-        let resource: HTMLImageElement
-        if (scared) resource = characterTick ? sphinxImgs[1] : sphinxImgs[0]
-        else resource = happy ? sphinxImgs[2] : sphinxImgs[0]
-        characterCtx.drawImage(resource, 0, 0, 231, 231, 0, 0, 150, 150)
-    } else {
-        drawRivalName(scared, happy)
-    }
+    // missing images fall back to the normal one, and then to the name
+    const isLoaded = (img: HTMLImageElement) => img.naturalWidth > 0
+    const wanted = scared && characterTick ? rivalImgs[1] : happy ? rivalImgs[2] : rivalImgs[0]
+    const resource = [wanted, rivalImgs[0]].find(isLoaded)
+
+    if (resource) characterCtx.drawImage(resource, 0, 0, 231, 231, 0, 0, 150, 150)
+    else drawRivalName(scared, happy)
 
     // time
     const timeEl = document.getElementById("match-time") as HTMLParagraphElement
