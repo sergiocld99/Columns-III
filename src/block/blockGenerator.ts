@@ -1,5 +1,6 @@
 import Block from "./block"
 import NextBlock from "./nextBlock"
+import { randInt } from "../utils"
 
 export default class BlockGenerator {
     private colors: number[]
@@ -8,6 +9,16 @@ export default class BlockGenerator {
     constructor(colors: number[]){
         this.colors = colors
         this.reset()
+    }
+
+    // changes the colors and generates new blocks
+    setColors(colors: number[]){
+        this.colors = colors
+        this.reset()
+    }
+
+    getRandomColor(): number {
+        return this.colors[randInt(this.colors.length)]
     }
 
     reset(){

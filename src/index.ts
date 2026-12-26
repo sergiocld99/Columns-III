@@ -80,7 +80,10 @@ function drawRivalName(scared: boolean, happy: boolean) {
 
 // COMMON SETUP
 const sfx = new SFX(randInt(5)+1)
-const blockGenerator = new BlockGenerator([0, 3, 4, 5, 1])
+
+// Order in which the colors are added: a match with N colors uses the first N
+const COLORS = [0, 3, 4, 5, 1, 2]
+const blockGenerator = new BlockGenerator(COLORS.slice(0, 5))
 loadImgJewels(sfx.stage)
 
 // SETUP FOR PLAYER 1 (CPU by default, replaced if manual mode is chosen)
@@ -102,10 +105,15 @@ let match = new Match(sfx, player1, player2)
 const startOverlay = document.getElementById("start-overlay") as HTMLDivElement
 const manualButton = document.getElementById("mode-manual") as HTMLButtonElement
 const rivalSelect = document.getElementById("rival-select") as HTMLSelectElement
+const colorSelect = document.getElementById("color-select") as HTMLSelectElement
 const cpuButton = document.getElementById("mode-cpu") as HTMLButtonElement
 
 function startMatch(manual: boolean) {
+    // before creating the players, because they take their first blocks from the generator
+    blockGenerator.setColors(COLORS.slice(0, Number(colorSelect.value)))
+
     if (manual) player1 = new ManualPlayer(document, "left", sfx, blockGenerator)
+    else player1 = new Sphinx(document, "left", sfx, blockGenerator, 0)
 
     rivalName = rivalSelect.value as RivalName
     loadRivalImgs(rivalName)

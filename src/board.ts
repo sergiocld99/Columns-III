@@ -527,12 +527,12 @@ export default class Board {
         }
     }
 
-    poisonColumn(colIndex: number, order = 0): number {
+    poisonColumn(colIndex: number, color: number, order = 0): number {
         for (let r=this.rowCount-1; r>=0; r--){
             let dest = this.matrix[r][colIndex]
             
             if (!dest){
-                let jw = new Jewel(Math.floor(Math.random() * 6))
+                let jw = new Jewel(color)
                 jw.mysterious = true
                 jw.startDrop(order)
                 this.matrix[r][colIndex] = jw
