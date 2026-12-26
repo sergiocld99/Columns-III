@@ -12,6 +12,7 @@ export default abstract class CpuPlayer extends Player {
     timesRotated = 0
     side: number
     errorRate = 0   // probability of choosing a random column
+    avoidedCols: number[] = []  // columns where it never places a block (except 2, where blocks appear)
 
     constructor(document: Document, preffix: string, sfx: SFX, blockGenerator: BlockGenerator, side: number){
         super(document, preffix, sfx, blockGenerator, true)
@@ -35,7 +36,7 @@ export default abstract class CpuPlayer extends Player {
 
         // mistake: any column with space
         if (Math.random() < this.errorRate){
-            const free = [0,1,2,3,4,5].filter(c => this.board.matrix[2][c] === null)
+            const free = [0,1,2,3,4,5].filter(c => this.board.matrix[2][c] === null && !this.avoidedCols.includes(c))
 
             if (free.length){
                 this.targetCol = free[randInt(free.length)]
@@ -54,6 +55,7 @@ export default abstract class CpuPlayer extends Player {
             let topCell
             
             for (let c=0; c<this.board.colCount; c++){
+                if (this.avoidedCols.includes(c)) continue
                 topCell = this.board.getTopCell(c)
                 if (topCell && topCell.color === targetColor && this.board.matrix[1][c] === null){
                     this.targetCol = c
@@ -63,7 +65,7 @@ export default abstract class CpuPlayer extends Player {
         } else {
             // for each jewel
             for(let i=0; i<3; i++){
-                let candidate = this.board.findTargetColumn(this.fallingBlock.jewels[i])
+                let candidate = this.board.findTargetColumn(this.fallingBlock.jewels[i], this.avoidedCols)
                 if (candidate) {
                     this.targetCol = candidate
                     return
@@ -74,7 +76,7 @@ export default abstract class CpuPlayer extends Player {
         // build column candidates
         let median = this.fallingBlock.getMedianColor()
         //let 
-        let candidates = this.board.stats.getMaxColumnOccurrences(median)
+        let candidates = this.board.stats.getMaxColumnOccurrences(median).filter(c => !this.avoidedCols.includes(c))
 
         // clear prediction
         let combinations = this.fallingBlock.getAllCombinations()
@@ -92,7 +94,7 @@ export default abstract class CpuPlayer extends Player {
         }
 
         // find max height to avoid it
-        candidates = [0,1,5,4,3,2]
+        candidates = [0,1,5,4,3,2].filter(c => !this.avoidedCols.includes(c))
         let currentHeight: number
         let minHeight = this.board.rowCount   
 
@@ -111,7 +113,7 @@ export default abstract class CpuPlayer extends Player {
 
         // still no luck...
         if (this.targetCol === -1){
-            this.targetCol = this.board.getLowestColumn()
+            this.targetCol = this.board.getLowestColumn(this.avoidedCols)
             setTimeout(() => this.pushOpponent(), 500)
         }
     }

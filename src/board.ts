@@ -323,11 +323,11 @@ export default class Board {
 
     // ---- CPU STRATEGIES ----------------
 
-    getLowestColumn(): number {
+    getLowestColumn(avoidedCols: number[] = []): number {
         let minHeight = this.getColumnHeight(2) + 2
         let currHeight: number
         let bestCol = 2
-        let candidates = [0,1,3,4,5]
+        let candidates = [0,1,3,4,5].filter(c => !avoidedCols.includes(c))
 
         candidates.forEach(c => {
             currHeight = this.getColumnHeight(c)
@@ -407,8 +407,9 @@ export default class Board {
         return null
     }
 
-    findTargetColumn(jw: Jewel): number | null {
+    findTargetColumn(jw: Jewel, avoidedCols: number[] = []): number | null {
         for (let c=0; c<this.colCount; c++){
+            if (avoidedCols.includes(c)) continue
             let curr = this.getTopCellsSameColor(c)
             if (curr && curr.equals(jw)) return c
         }
