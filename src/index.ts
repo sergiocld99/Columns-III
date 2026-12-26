@@ -52,6 +52,20 @@ for (let i=0; i<sphinxImgs.length; i++) {
     sphinxImgs[i] = img
 }
 
+// Rivals available for player 2 (keys match the options of the rival selector)
+const RIVALS = { Sphinx, Mommy, Witch, Scorpion, Spider }
+type RivalName = keyof typeof RIVALS
+let rivalName: RivalName = "Sphinx"
+
+// Only Sphinx has images, so the other rivals show their name
+function drawRivalName(scared: boolean, happy: boolean) {
+    characterCtx.fillStyle = scared ? "red" : happy ? "aqua" : "white"
+    characterCtx.font = "bold 26px Arial"
+    characterCtx.textAlign = "center"
+    characterCtx.textBaseline = "middle"
+    characterCtx.fillText(rivalName, characterCanvas.width / 2, characterCanvas.height / 2)
+}
+
 // COMMON SETUP
 const sfx = new SFX(randInt(5)+1)
 const blockGenerator = new BlockGenerator([0, 3, 4, 5, 1])
@@ -61,8 +75,8 @@ loadImgJewels(sfx.stage)
 let player1: Player = new Sphinx(document, "left", sfx, blockGenerator, 0)
 player1.drawNextBlock(imgJewels)
 
-// SETUP FOR PLAYER 2
-let player2 = new Sphinx(document, "right", sfx, blockGenerator, 1)
+// SETUP FOR PLAYER 2 (replaced by the chosen rival)
+let player2: Player = new Sphinx(document, "right", sfx, blockGenerator, 1)
 player2.drawNextBlock(imgJewels)
 
 // SET OPPONENTS
@@ -75,15 +89,18 @@ let match = new Match(sfx, player1, player2)
 // The match starts on click because browsers block audio until the user interacts with the page
 const startOverlay = document.getElementById("start-overlay") as HTMLDivElement
 const manualButton = document.getElementById("mode-manual") as HTMLButtonElement
+const rivalSelect = document.getElementById("rival-select") as HTMLSelectElement
 const cpuButton = document.getElementById("mode-cpu") as HTMLButtonElement
 
 function startMatch(manual: boolean) {
-    if (manual) {
-        player1 = new ManualPlayer(document, "left", sfx, blockGenerator)
-        player1.opponent = player2
-        player2.opponent = player1
-        match = new Match(sfx, player1, player2)
-    }
+    if (manual) player1 = new ManualPlayer(document, "left", sfx, blockGenerator)
+
+    rivalName = rivalSelect.value as RivalName
+    player2 = new RIVALS[rivalName](document, "right", sfx, blockGenerator, 1)
+
+    player1.opponent = player2
+    player2.opponent = player1
+    match = new Match(sfx, player1, player2)
 
     startOverlay.remove()
     match.start()
@@ -118,15 +135,17 @@ let characterTick = 0
 setInterval(() => {
     characterCtx.clearRect(0,0,characterCanvas.width, characterCanvas.height)
     characterTick = (characterTick+1) % 2
-    let resource: HTMLImageElement
+    const scared = player2.isScared() && player1.board.matrix[0][2] === null
+    const happy = !scared && player1.isScared()
 
-    if (player2.isScared() && player1.board.matrix[0][2] === null){
-        resource = characterTick ? sphinxImgs[1] : sphinxImgs[0]
+    if (rivalName === "Sphinx"){
+        let resource: HTMLImageElement
+        if (scared) resource = characterTick ? sphinxImgs[1] : sphinxImgs[0]
+        else resource = happy ? sphinxImgs[2] : sphinxImgs[0]
+        characterCtx.drawImage(resource, 0, 0, 231, 231, 0, 0, 150, 150)
     } else {
-        resource = player1.isScared() ? sphinxImgs[2] : sphinxImgs[0]
+        drawRivalName(scared, happy)
     }
-
-    characterCtx.drawImage(resource, 0, 0, 231, 231, 0, 0, 150, 150)
 
     // time
     const timeEl = document.getElementById("match-time") as HTMLParagraphElement
