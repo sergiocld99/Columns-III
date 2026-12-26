@@ -14,6 +14,7 @@ export default abstract class Player {
     autoPush: boolean
     maxSpeed = 0.5
     poisoned = false
+    private blockBroken = false
 
     // references
     opponent: Player | null = null
@@ -65,6 +66,9 @@ export default abstract class Player {
     loop() {
         switch (this.status) {
             case PlayerStatus.FALLING_BLOCK:
+                // wait until the jewels of an attack have landed
+                if (this.board.hasDroppingJewels()) break
+                if (this.blockBroken) this.nextFallingBlock()
                 this.stepFalling()
                 break
             case PlayerStatus.CLEARING:
@@ -187,12 +191,13 @@ export default abstract class Player {
     // ---- EFFECTS -----------------------------
 
     public breakFallingBlock(): void {
-        if (this.status === PlayerStatus.FALLING_BLOCK){
+        if (this.status === PlayerStatus.FALLING_BLOCK && !this.blockBroken){
             if (this.fallingBlock.isMagicStone()){
                 console.log("Magic Stone broken")
             }
 
-            this.nextFallingBlock()
+            // the next block appears when the jewels finish falling
+            this.blockBroken = true
             this.sfx.playBreak()
         }
     }
@@ -248,7 +253,13 @@ export default abstract class Player {
 
     // -------------------------------------
 
+    // true while there is no block to control because of an attack
+    isWaitingBlock(): boolean {
+        return this.blockBroken || this.board.hasDroppingJewels()
+    }
+
     nextFallingBlock(){
+        this.blockBroken = false
         this.fallingBlock = new FallingBlock(this.nextBlock)
         this.nextBlock = this.blockGenerator.getCopy(++this.currentBlockIndex)
     }
@@ -266,7 +277,7 @@ export default abstract class Player {
         this.ticks++
         this.board.draw(imgJewels, this.boardCtx, this.ticks, this.poisoned)
 
-        if (this.status === PlayerStatus.FALLING_BLOCK)
+        if (this.status === PlayerStatus.FALLING_BLOCK && !this.isWaitingBlock())
             this.fallingBlock.draw(imgJewels, this.boardCtx, this.poisoned)
     }
 

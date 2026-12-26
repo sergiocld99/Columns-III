@@ -294,6 +294,10 @@ export default class Board {
         return false
     }
 
+    hasDroppingJewels(): boolean {
+        return this.matrix.some(row => row.some(jw => jw !== null && jw.isDropping()))
+    }
+
     draw(imgJewels: HTMLImageElement[], ctx: CanvasRenderingContext2D, ticks: number, bw: boolean){
         this.matrix.forEach((row, y) => {
             row.forEach((jw, x) => {

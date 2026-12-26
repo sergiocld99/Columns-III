@@ -26,6 +26,10 @@ export class Jewel {
         this.dropStart = performance.now() + Math.min(order * DROP_STAGGER_MS, DROP_MAX_DELAY_MS)
     }
 
+    isDropping(): boolean {
+        return this.dropStart !== null && performance.now() < this.dropStart + DROP_MS
+    }
+
     // from 0 (above the board) to 1 (in its cell)
     private getDropProgress(): number {
         if (this.dropStart === null) return 1
