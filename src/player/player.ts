@@ -1,5 +1,6 @@
 import Board from "../board";
 import FallingBlock from "../block/fallingBlock";
+import BlockBurst from "../block/blockBurst";
 import { MagicStoneJewels } from "../jewel";
 import PlayerStatus from "./playerStatus";
 import NextBlock from "../block/nextBlock";
@@ -15,6 +16,7 @@ export default abstract class Player {
     maxSpeed = 0.5
     poisoned = false
     private blockBroken = false
+    private burst: BlockBurst | null = null
 
     // references
     opponent: Player | null = null
@@ -198,6 +200,7 @@ export default abstract class Player {
 
             // the next block appears when the jewels finish falling
             this.blockBroken = true
+            this.burst = new BlockBurst(this.fallingBlock)
             this.sfx.playBreak()
         }
     }
@@ -279,6 +282,11 @@ export default abstract class Player {
 
         if (this.status === PlayerStatus.FALLING_BLOCK && !this.isWaitingBlock())
             this.fallingBlock.draw(imgJewels, this.boardCtx, this.poisoned)
+
+        if (this.burst){
+            if (this.burst.isFinished()) this.burst = null
+            else this.burst.draw(imgJewels, this.boardCtx, this.poisoned)
+        }
     }
 
     clearBoardCtx(){
@@ -313,6 +321,7 @@ export default abstract class Player {
         this.ticks = 0
         this.multiplier = 3
         this.poisoned = false
+        this.burst = null
     }
 
     pause(){

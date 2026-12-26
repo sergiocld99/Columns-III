@@ -63,27 +63,17 @@ export class Jewel {
         return this.color === MagicStoneJewels.PUSH_DOWN
     }
 
+    getImage(imgs: HTMLImageElement[], bw: boolean): HTMLImageElement {
+        if (this.mysterious && !this.clearing) return imgs[6]
+        if (this.isMagicStoneType()) return imgs[this.color]
+        return imgs[(bw ? 10:0) + this.color]
+    }
+
     draw(imgs: HTMLImageElement[], ctx: CanvasRenderingContext2D, row: number, col: number, bw: boolean){
         let mx = 5, my = 4
         let dx = col*50+mx, dy = row*50+my
         let dw = 50-mx*2, dh = 50-my*2
         dy = -50 + (dy + 50) * this.getDropProgress()
-        let resource: HTMLImageElement
-        
-        if (this.mysterious){
-            if (this.clearing){
-                resource = imgs[(bw ? 10:0) + this.color]
-            } else {
-                resource = imgs[6]
-            }
-        } else {
-            if (this.isMagicStoneType()){
-                resource = imgs[this.color]
-            } else {
-                resource = imgs[(bw ? 10:0) + this.color]
-            }
-        }
-
-        ctx.drawImage(resource,dx,dy,dw,dh)
+        ctx.drawImage(this.getImage(imgs, bw),dx,dy,dw,dh)
     }
 }
