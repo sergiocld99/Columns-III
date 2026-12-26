@@ -4,6 +4,7 @@ import SFX from "./sfx";
 import { randInt } from "./utils";
 import Match from "./match/match";
 import { MatchStatus } from "./match/matchStatus";
+import Player from "./player/player";
 import ManualPlayer from "./player/manualPlayer";
 import Mommy from "./player/enemies/mommy";
 import Sphinx from "./player/enemies/sphinx";
@@ -56,8 +57,8 @@ const sfx = new SFX(randInt(5)+1)
 const blockGenerator = new BlockGenerator([0, 3, 4, 5, 1])
 loadImgJewels(sfx.stage)
 
-// SETUP FOR PLAYER 1
-let player1 = new Sphinx(document, "left", sfx, blockGenerator, 0)
+// SETUP FOR PLAYER 1 (CPU by default, replaced if manual mode is chosen)
+let player1: Player = new Sphinx(document, "left", sfx, blockGenerator, 0)
 player1.drawNextBlock(imgJewels)
 
 // SETUP FOR PLAYER 2
@@ -68,8 +69,29 @@ player2.drawNextBlock(imgJewels)
 player1.opponent = player2
 player2.opponent = player1
 
-const match = new Match(sfx, player1, player2)
-setTimeout(() => match.start(), 1000)
+let match = new Match(sfx, player1, player2)
+
+// MODE SELECTION
+// The match starts on click because browsers block audio until the user interacts with the page
+const startOverlay = document.getElementById("start-overlay") as HTMLDivElement
+const manualButton = document.getElementById("mode-manual") as HTMLButtonElement
+const cpuButton = document.getElementById("mode-cpu") as HTMLButtonElement
+
+function startMatch(manual: boolean) {
+    if (manual) {
+        player1 = new ManualPlayer(document, "left", sfx, blockGenerator)
+        player1.opponent = player2
+        player2.opponent = player1
+        match = new Match(sfx, player1, player2)
+    }
+
+    startOverlay.remove()
+    match.start()
+}
+
+manualButton.addEventListener("click", () => startMatch(true))
+cpuButton.addEventListener("click", () => startMatch(false))
+manualButton.focus()
 
 // LOOPS
 setInterval(() => {
