@@ -205,7 +205,7 @@ export default abstract class Player {
 
         // add one mysterious jewel in each column
         for (let c=0; c<this.board.colCount; c++){
-            this.opponent.board.poisonColumn(c)
+            this.opponent.board.poisonColumn(c, c)
         }
 
         // always at the end!
@@ -222,10 +222,13 @@ export default abstract class Player {
         // random
         let attemptsLeft = 100
         let added = 0
+        let order = 0
 
         while (this.blueScore >= 10 && --attemptsLeft > 0) {
             let randomIndex = Math.floor(Math.random() * this.board.colCount)
-            added += this.opponent.board.poisonColumn(randomIndex)
+            const placed = this.opponent.board.poisonColumn(randomIndex, order)
+            added += placed
+            order += placed
             if (added >= 2) {
                 this.updateBlueScore(-10)
                 added = 0
