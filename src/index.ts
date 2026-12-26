@@ -11,6 +11,12 @@ import Sphinx from "./player/enemies/sphinx";
 import Witch from "./player/enemies/witch";
 import Scorpion from "./player/enemies/scorpion";
 import Spider from "./player/enemies/spider";
+import Bat from "./player/enemies/bat";
+import Skeleton from "./player/enemies/skeleton";
+import Chest from "./player/enemies/chest";
+import Ghost from "./player/enemies/ghost";
+import Snake from "./player/enemies/snake";
+import Zombi from "./player/enemies/zombi";
 
 let imgJewels: HTMLImageElement[] = []
 
@@ -55,8 +61,8 @@ function loadRivalImgs(name: string) {
     })
 }
 
-// Rivals available for player 2 (keys match the options of the rival selector)
-const RIVALS = { Sphinx, Mommy, Witch, Scorpion, Spider }
+// Rivals available for player 2, from level 1 to 11 (keys match the options of the rival selector)
+const RIVALS = { Spider, Bat, Skeleton, Chest, Ghost, Snake, Zombi, Scorpion, Witch, Mommy, Sphinx }
 type RivalName = keyof typeof RIVALS
 let rivalName: RivalName = "Sphinx"
 loadRivalImgs(rivalName)

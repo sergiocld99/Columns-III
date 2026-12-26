@@ -11,6 +11,7 @@ export default abstract class CpuPlayer extends Player {
     targetCol = -1
     timesRotated = 0
     side: number
+    errorRate = 0   // probability of choosing a random column
 
     constructor(document: Document, preffix: string, sfx: SFX, blockGenerator: BlockGenerator, side: number){
         super(document, preffix, sfx, blockGenerator, true)
@@ -31,6 +32,16 @@ export default abstract class CpuPlayer extends Player {
         this.doNotMove = false
         this.timesRotated = 0
         this.targetCol = -1
+
+        // mistake: any column with space
+        if (Math.random() < this.errorRate){
+            const free = [0,1,2,3,4,5].filter(c => this.board.matrix[2][c] === null)
+
+            if (free.length){
+                this.targetCol = free[randInt(free.length)]
+                return
+            }
+        }
         
         // quick search
         if (this.fallingBlock.colorCount < 3){
