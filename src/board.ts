@@ -273,21 +273,19 @@ export default class Board {
     }
 
     private applyGravityEverywhere(): boolean {
-        // add jewels that were outside
+        // make space first, so the jewels that were outside can enter
+        this.dropFloatingJewels()
+
         // array is ordered from bottom to top
-        this.jewelsOutside.forEach((jo, i) => {
-            let r = this.jewelsOutside.length-i-1
-            if (this.matrix[r][jo.column] === null){
-                this.matrix[r][jo.column] = new Jewel(jo.color)
-            } else {
-                return false
-            }
+        // the ones that do not fit stay outside, and the match is lost if no other clear makes space
+        this.jewelsOutside = this.jewelsOutside.filter(jo => {
+            const row = this.getLastEmptyRow(jo.column)
+            if (row < 0) return true
+
+            this.matrix[row][jo.column] = new Jewel(jo.color)
+            return false
         })
 
-        // clear jewels outside
-        this.jewelsOutside = []
-
-        this.dropFloatingJewels()
         return true
     }
 
@@ -473,8 +471,8 @@ export default class Board {
         return this.getLastEmptyRow(col) + 1
     }
 
-    // order of the jewels that clears a line on a column where the block does not fit,
-    // counting only the jewels that stay inside the board. Without it, the match is lost
+    // order of the jewels that saves the match on a column where the block does not fit:
+    // it clears enough cells of that column, using only the jewels that stay inside the board
     findSavingOrder(jewels: Jewel[], col: number): Jewel[] | null {
         const topRow = this.getLastEmptyRow(col) - 2
 
@@ -482,10 +480,16 @@ export default class Board {
             const order = [jewels[(3-i)%3], jewels[(4-i)%3], jewels[(5-i)%3]]
             const cellAt = this.withBlock(order, col, topRow)
 
-            if (this.getLinesThrough(col, topRow).some(line => {
+            const clearedRows = new Set<number>()
+
+            this.getLinesThrough(col, topRow).forEach(line => {
                 const [a, b, c] = line.map(([y,x]) => cellAt(y,x))
-                return a && b && c && a.equals(b) && b.equals(c)
-            })) return order
+                if (!a || !b || !c || !a.equals(b) || !b.equals(c)) return
+                line.forEach(([y,x]) => { if (x === col) clearedRows.add(y) })
+            })
+
+            // each jewel outside needs one of those cells
+            if (clearedRows.size > 0 && clearedRows.size >= -topRow) return order
         }
 
         return null
