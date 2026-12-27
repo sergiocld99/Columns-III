@@ -13,6 +13,7 @@ export default abstract class CpuPlayer extends Player {
     doNotMove = false
     targetCol = -1
     timesRotated = 0
+    private isMistake = false
     private plannedColors: string | null = null     // order of the jewels, if there is no direct clear
     side: number
     errorRate = 0   // probability of choosing a random column
@@ -53,6 +54,7 @@ export default abstract class CpuPlayer extends Player {
         super.nextFallingBlock()
         this.scaredAttackDone = false
         this.plannedColors = null
+        this.isMistake = false
         this.slowDown()
         this.doNotMove = false
         this.timesRotated = 0
@@ -70,6 +72,7 @@ export default abstract class CpuPlayer extends Player {
 
             if (free.length){
                 this.targetCol = free[randInt(free.length)]
+                this.isMistake = true
                 return
             }
         }
@@ -229,9 +232,9 @@ export default abstract class CpuPlayer extends Player {
     }
 
     protected drawBoardContent(imgJewels: HTMLImageElement[]): void {
-        // show target col
+        // show target col, in red if it was chosen by mistake
         if (this.sfx.stage < 4 && this.targetCol >= 0){
-            this.boardCtx.fillStyle = "#0B170F"
+            this.boardCtx.fillStyle = this.isMistake ? "#2A0B0B" : "#0B170F"
             this.boardCtx.fillRect(50*this.targetCol,0,50,13*50)
         }
 
