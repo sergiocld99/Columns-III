@@ -17,9 +17,10 @@ export default class Mommy extends CpuPlayer {
     }
 
     protected manageMagicStone(topCell: Jewel | null): MagicStoneJewels {
-        if (this.board.hasJewelsInRow(6,0)) return MagicStoneJewels.PUSH_DOWN
+        // attack unless in danger
+        if (!this.board.hasJewelsInRow(6,0)) return MagicStoneJewels.PUSH_UP
         if (topCell && this.board.stats.isPopularColor(topCell.color)) return MagicStoneJewels.CLEAR
-        return MagicStoneJewels.PUSH_UP
+        return MagicStoneJewels.PUSH_DOWN
     }
 
     protected getMinRowForSpeeding(): number {

@@ -21,7 +21,7 @@ export default class Ghost extends CpuPlayer {
 
     protected manageMagicStone(): MagicStoneJewels {
         if (this.board.hasJewelsInRow(7,0)) return MagicStoneJewels.PUSH_DOWN
-        return MagicStoneJewels.PUSH_UP
+        return MagicStoneJewels.CLEAR
     }
 
     protected getMinRowForSpeeding(): number {

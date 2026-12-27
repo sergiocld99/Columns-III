@@ -17,7 +17,7 @@ export default class Zombi extends CpuPlayer {
     }
 
     protected manageMagicStone(): MagicStoneJewels {
-        return MagicStoneJewels.PUSH_UP
+        return MagicStoneJewels.CLEAR
     }
 
     protected getMinRowForSpeeding(): number {

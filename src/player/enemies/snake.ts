@@ -1,5 +1,5 @@
 import BlockGenerator from "../../block/blockGenerator";
-import { Jewel, MagicStoneJewels } from "../../jewel";
+import { MagicStoneJewels } from "../../jewel";
 import SFX from "../../sfx";
 import CpuPlayer from "../cpuPlayer";
 
@@ -19,10 +19,9 @@ export default class Snake extends CpuPlayer {
         return this.blueScore >= 20
     }
 
-    protected manageMagicStone(topCell: Jewel | null): MagicStoneJewels {
+    protected manageMagicStone(): MagicStoneJewels {
         if (this.board.hasJewelsInRow(7,0)) return MagicStoneJewels.PUSH_DOWN
-        if (topCell && this.board.stats.isPopularColor(topCell.color)) return MagicStoneJewels.CLEAR
-        return MagicStoneJewels.PUSH_UP
+        return MagicStoneJewels.CLEAR
     }
 
     protected getMinRowForSpeeding(): number {

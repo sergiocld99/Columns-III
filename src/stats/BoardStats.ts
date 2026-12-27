@@ -44,8 +44,9 @@ export default class BoardStats {
     }
 
     isPopularColor(color: number): boolean {
-        let sum = 0
-        this.colorCount.forEach(c => sum += c)
-        return this.colorCount[color] > (sum / this.colorCount.length)
+        // average of the colors on the board, because a match may not use all of them
+        const present = this.colorCount.filter(c => c > 0)
+        const sum = present.reduce((total, c) => total + c, 0)
+        return this.colorCount[color] > (sum / present.length)
     }
 }
