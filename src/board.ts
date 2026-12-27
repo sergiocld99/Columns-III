@@ -316,8 +316,15 @@ export default class Board {
     }
 
     getJewels(): { jewel: Jewel, row: number, col: number }[] {
-        return this.matrix.flatMap((cells, row) =>
-            cells.flatMap((jewel, col) => jewel ? [{ jewel, row, col }] : []))
+        const jewels: { jewel: Jewel, row: number, col: number }[] = []
+
+        this.matrix.forEach((cells, row) => {
+            cells.forEach((jewel, col) => {
+                if (jewel) jewels.push({ jewel, row, col })
+            })
+        })
+
+        return jewels
     }
 
     hasDroppingJewels(): boolean {
