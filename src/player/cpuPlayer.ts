@@ -13,6 +13,7 @@ export default abstract class CpuPlayer extends Player {
     side: number
     errorRate = 0   // probability of choosing a random column
     pushesWhenStuck = true  // attack early if there is no good column for the block
+    slowsWhenPunished = true    // half of its maximum speed during a punishment
     avoidedCols: number[] = []  // columns where it never places a block (except 2, where blocks appear)
 
     constructor(document: Document, preffix: string, sfx: SFX, blockGenerator: BlockGenerator, side: number){
@@ -182,7 +183,7 @@ export default abstract class CpuPlayer extends Player {
 
     private speedUp(){
         if (this.fallingBlock.row > this.getMinRowForSpeeding()){
-            this.speed = this.maxSpeed / (this.isPunished() ? 2 : 1)
+            this.speed = this.maxSpeed / (this.slowsWhenPunished && this.isPunished() ? 2 : 1)
         }
     }
 
