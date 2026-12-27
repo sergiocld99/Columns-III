@@ -131,6 +131,10 @@
             outline: none;
         }
 
+        #start-overlay .cpu1 {
+            font-size: 18px;
+        }
+
         #end-message {
             position: fixed;
             top: 50%;
@@ -213,6 +217,9 @@
         <p>Elegí el modo de juego</p>
         <button id="mode-manual">Manual vs CPU</button>
         <button id="mode-cpu">CPU vs CPU</button>
+        <label class="cpu1">CPU 1 (izquierda), solo en CPU vs CPU:
+            <select id="cpu1-select"></select>
+        </label>
         <p class="controls">Flechas: mover y bajar | Espacio: rotar | Z: atacar</p>
     </div>
 

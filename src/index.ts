@@ -66,6 +66,7 @@ function loadRivalImgs(name: string) {
 const RIVALS = { Spider, Bat, Skeleton, Chest, Ghost, Snake, Zombi, Scorpion, Witch, Mommy, Sphinx, Anubis }
 type RivalName = keyof typeof RIVALS
 let rivalName: RivalName = "Anubis"
+let cpu1Name: RivalName = "Sphinx"
 loadRivalImgs(rivalName)
 
 // Accepts any image size: fills the box with the centered square of the image, without distortion
@@ -113,6 +114,7 @@ const startOverlay = document.getElementById("start-overlay") as HTMLDivElement
 const manualButton = document.getElementById("mode-manual") as HTMLButtonElement
 const rivalSelect = document.getElementById("rival-select") as HTMLSelectElement
 const colorSelect = document.getElementById("color-select") as HTMLSelectElement
+const cpu1Select = document.getElementById("cpu1-select") as HTMLSelectElement
 const cpuButton = document.getElementById("mode-cpu") as HTMLButtonElement
 
 function setRival(name: RivalName) {
@@ -131,6 +133,10 @@ function getNextRival(): RivalName | null {
     return names[names.indexOf(rivalName) + 1] ?? null
 }
 
+// same options as the rival selector
+cpu1Select.innerHTML = rivalSelect.innerHTML
+cpu1Select.value = cpu1Name
+
 // END OF MATCH
 const endMessage = document.getElementById("end-message") as HTMLDivElement
 const endTitle = document.getElementById("end-title") as HTMLParagraphElement
@@ -140,7 +146,7 @@ function showEndMessage() {
     const nextRival = getNextRival()
 
     if (!(player1 instanceof ManualPlayer)) {
-        endTitle.textContent = player2.hasLost ? "Ganó Sphinx (izquierda)" : `Ganó ${rivalName} (derecha)`
+        endTitle.textContent = player2.hasLost ? `Ganó ${cpu1Name} (izquierda)` : `Ganó ${rivalName} (derecha)`
         endHint.textContent = "Enter: otra partida"
     } else if (!player2.hasLost) {
         endTitle.textContent = "Perdiste"
@@ -161,7 +167,10 @@ function startMatch(manual: boolean) {
     blockGenerator.setColors(COLORS.slice(0, Number(colorSelect.value)))
 
     if (manual) player1 = new ManualPlayer(document, "left", sfx, blockGenerator)
-    else player1 = new Sphinx(document, "left", sfx, blockGenerator, 0)
+    else {
+        cpu1Name = cpu1Select.value as RivalName
+        player1 = new RIVALS[cpu1Name](document, "left", sfx, blockGenerator, 0)
+    }
 
     setRival(rivalSelect.value as RivalName)
 
