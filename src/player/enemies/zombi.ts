@@ -3,7 +3,7 @@ import { MagicStoneJewels } from "../../jewel";
 import SFX from "../../sfx";
 import CpuPlayer from "../cpuPlayer";
 
-// Level 7: never stops attacking nor defends itself
+// Level 7: attacks with 20 points and never defends itself
 export default class Zombi extends CpuPlayer {
 
     constructor(document: Document, preffix: string, sfx: SFX, blockGenerator: BlockGenerator, side: number){
@@ -13,7 +13,7 @@ export default class Zombi extends CpuPlayer {
     }
 
     protected shouldPush(): boolean {
-        return this.blueScore >= 10
+        return this.blueScore >= 20
     }
 
     protected manageMagicStone(): MagicStoneJewels {

@@ -3,7 +3,7 @@ import { MagicStoneJewels } from "../../jewel";
 import SFX from "../../sfx";
 import CpuPlayer from "../cpuPlayer";
 
-// Level 4: hoards points for a big attack
+// Level 4: attacks with 20 points, or before if in danger
 export default class Chest extends CpuPlayer {
 
     constructor(document: Document, preffix: string, sfx: SFX, blockGenerator: BlockGenerator, side: number){
@@ -15,7 +15,7 @@ export default class Chest extends CpuPlayer {
     protected shouldPush(): boolean {
         if (this.blueScore < 10) return false
         if (this.isScared()) return true
-        return this.blueScore >= 30
+        return this.blueScore >= 20
     }
 
     protected manageMagicStone(): MagicStoneJewels {

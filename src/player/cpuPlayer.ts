@@ -12,6 +12,7 @@ export default abstract class CpuPlayer extends Player {
     timesRotated = 0
     side: number
     errorRate = 0   // probability of choosing a random column
+    pushesWhenStuck = true  // attack early if there is no good column for the block
     avoidedCols: number[] = []  // columns where it never places a block (except 2, where blocks appear)
 
     constructor(document: Document, preffix: string, sfx: SFX, blockGenerator: BlockGenerator, side: number){
@@ -114,7 +115,7 @@ export default abstract class CpuPlayer extends Player {
         // still no luck...
         if (this.targetCol === -1){
             this.targetCol = this.board.getLowestColumn(this.avoidedCols)
-            setTimeout(() => this.pushOpponent(), 500)
+            if (this.pushesWhenStuck) setTimeout(() => this.pushOpponent(), 500)
         }
     }
 
