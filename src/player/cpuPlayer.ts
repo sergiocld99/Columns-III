@@ -13,6 +13,7 @@ export default abstract class CpuPlayer extends Player {
     doNotMove = false
     targetCol = -1
     timesRotated = 0
+    private plannedColors: string | null = null     // order of the jewels, if there is no direct clear
     side: number
     errorRate = 0   // probability of choosing a random column
     pushesWhenStuck = true  // attack early if there is no good column for the block
@@ -51,6 +52,7 @@ export default abstract class CpuPlayer extends Player {
     nextFallingBlock(): void {
         super.nextFallingBlock()
         this.scaredAttackDone = false
+        this.plannedColors = null
         this.slowDown()
         this.doNotMove = false
         this.timesRotated = 0
@@ -121,29 +123,21 @@ export default abstract class CpuPlayer extends Player {
             }
         }
 
-        // find max height to avoid it
-        candidates = [0,1,5,4,3,2].filter(c => !this.avoidedCols.includes(c))
-        let currentHeight: number
-        let minHeight = this.board.rowCount   
+        // no direct clear: prepare the next ones
+        const placement = this.board.findBestPlacement(this.fallingBlock.jewels, this.avoidedCols)
 
-        candidates.forEach(col => {
-            currentHeight = this.board.getColumnHeight(col)
-
-            if (currentHeight < minHeight && this.board.matrix[2][col] === null){
-                if (this.fallingBlock.colorCount === 2 && this.board.getTopCellsSameColor(col)){
-                     //console.log("Not choosing column", col)
-                } else {
-                    minHeight = currentHeight
-                    this.targetCol = col
-                }   
-            }
-        })  
-
-        // still no luck...
-        if (this.targetCol === -1){
+        if (placement){
+            this.targetCol = placement.col
+            this.plannedColors = this.getColorOrder(placement.jewels)
+        } else {
+            // still no luck...
             this.targetCol = this.board.getLowestColumn(this.avoidedCols)
             if (this.pushesWhenStuck) setTimeout(() => this.pushOpponent(), 500)
         }
+    }
+
+    private getColorOrder(jewels: Jewel[]): string {
+        return jewels.map(jw => jw.color).join()
     }
 
     private isOpening(): boolean {
@@ -210,7 +204,10 @@ export default abstract class CpuPlayer extends Player {
                 if (this.board.isColumnEmpty(this.fallingBlock.col)) this.speedUp()
                 else this.slowDown()
                 
-                if (++this.timesRotated < 4) {
+                if (this.plannedColors !== null){
+                    if (this.getColorOrder(this.fallingBlock.jewels) !== this.plannedColors) this.fallingBlock.rotate(this.sfx)
+                    else if (this.fallingBlock.col === this.targetCol) this.speedUp()
+                } else if (++this.timesRotated < 4) {
                     this.fallingBlock.rotate(this.sfx)
                 } else if (this.fallingBlock.colorCount === 2 && !this.fallingBlock.areTopJewelsTheSame()){
                     this.fallingBlock.rotate(this.sfx)

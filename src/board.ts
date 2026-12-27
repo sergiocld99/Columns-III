@@ -8,6 +8,8 @@ import BoardStats from "./stats/BoardStats";
 type Cell = Jewel | null
 type Position = [number, number]
 
+type Placement = { col: number, jewels: Jewel[] }
+
 export default class Board {
     matrix: Cell[][]
     toClear: Position[] = []
@@ -439,6 +441,70 @@ export default class Board {
         }
 
         return null
+    }
+
+    // best column and jewel order for a block that cannot clear anything yet
+    findBestPlacement(jewels: Jewel[], avoidedCols: number[] = []): Placement | null {
+        let best: Placement | null = null
+        let bestScore = -Infinity
+
+        for (let col=0; col<this.colCount; col++){
+            if (this.matrix[2][col] || avoidedCols.includes(col)) continue
+
+            for (let i=0; i<3; i++){
+                // same orders that are obtained by rotating the block
+                const order = [jewels[(3-i)%3], jewels[(4-i)%3], jewels[(5-i)%3]]
+                const score = this.getPlacementScore(order, col)
+
+                if (score > bestScore){
+                    bestScore = score
+                    best = { col, jewels: order }
+                }
+            }
+        }
+
+        return best
+    }
+
+    private getPlacementScore(jewels: Jewel[], col: number): number {
+        const topRow = this.getLastEmptyRow(col) - 2
+        const cellAt = (r: number, c: number): Cell =>
+            c === col && r >= topRow && r < topRow + 3 ? jewels[r-topRow] : this.matrix[r][c]
+
+        const height = this.rowCount - topRow
+        let score = -0.06 * height * height
+
+        // keep free the column where blocks appear
+        if (col === 2) score -= height > 6 ? 3 : 0.75
+
+        // do not cover a pair that is ready to be completed
+        if (this.getTopCellsSameColor(col)) score -= 2
+
+        // lines of 3 cells that include the block: horizontal, vertical and diagonals
+        for (const [dr, dc] of [[0,1], [1,0], [1,1], [-1,1]]){
+            for (let r=0; r<this.rowCount; r++){
+                for (let c=Math.max(col-2, 0); c<=col; c++){
+                    const line: Position[] = [[r,c], [r+dr,c+dc], [r+2*dr,c+2*dc]]
+                    const [lastRow, lastCol] = line[2]
+                    if (lastRow < 0 || lastRow >= this.rowCount || lastCol >= this.colCount) continue
+                    if (!line.some(([y,x]) => x === col && y >= topRow && y < topRow + 3)) continue
+
+                    score += this.getLineScore(line, cellAt)
+                }
+            }
+        }
+
+        return score
+    }
+
+    private getLineScore(line: Position[], cellAt: (r: number, c: number) => Cell): number {
+        const filled = line.map(([r,c]) => cellAt(r,c)).filter((jw): jw is Jewel => jw !== null)
+        if (filled.length < 2 || !filled.every(jw => jw.equals(filled[0]))) return 0
+        if (filled.length === 3) return 12
+
+        // one jewel is missing: better if its cell can be filled right now
+        const [r, c] = line.find(([y,x]) => cellAt(y,x) === null)!
+        return r === this.rowCount - 1 || cellAt(r+1, c) ? 2 : 1
     }
 
     findTargetColumn(jw: Jewel, avoidedCols: number[] = []): number | null {
