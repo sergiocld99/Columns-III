@@ -3,20 +3,31 @@ import { MagicStoneJewels } from "../../jewel";
 import SFX from "../../sfx";
 import CpuPlayer from "../cpuPlayer";
 
-// Level 6: waits, but strikes to break a magic stone
+// Level 6: never attacks first, but answers every attack with all the points it has accumulated
 export default class Snake extends CpuPlayer {
+    private provoked = false
 
     constructor(document: Document, preffix: string, sfx: SFX, blockGenerator: BlockGenerator, side: number){
         super(document, preffix, sfx, blockGenerator, side)
         this.maxSpeed = 0.24
         this.errorRate = 0.10
+        this.pushesWhenStuck = false
+    }
+
+    reset(): void {
+        super.reset()
+        this.provoked = false
+    }
+
+    protected onAttacked(): void {
+        this.provoked = true
     }
 
     protected shouldPush(): boolean {
-        if (this.blueScore < 10 || !this.opponent) return false
-        if (this.isScared()) return true
-        if (!this.opponent.isWaitingBlock() && this.opponent.fallingBlock.isMagicStone()) return true
-        return this.blueScore >= 20
+        // the provocation is forgotten if there are not enough points to answer
+        const answer = this.provoked && this.blueScore >= 10
+        this.provoked = false
+        return answer
     }
 
     protected manageMagicStone(): MagicStoneJewels {

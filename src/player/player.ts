@@ -247,6 +247,9 @@ export default abstract class Player {
 
     protected abstract shouldPush(): boolean
 
+    // called when the opponent sends jewels to this board
+    protected onAttacked(): void {}
+
     private pushOpponentUsingArrow(){
         if (!this.opponent) return
         this.sfx.playNormalPush()
@@ -258,6 +261,7 @@ export default abstract class Player {
 
         // always at the end!
         this.opponent.breakFallingBlock()
+        this.opponent.onAttacked()
     }
 
     protected pushOpponent() {
@@ -285,6 +289,7 @@ export default abstract class Player {
 
         // always at the end!
         this.opponent.breakFallingBlock()
+        this.opponent.onAttacked()
     }
 
     // random punishment, choosing the other one if there is already one active
