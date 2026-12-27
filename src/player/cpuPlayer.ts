@@ -59,6 +59,7 @@ export default abstract class CpuPlayer extends Player {
         this.doNotMove = false
         this.timesRotated = 0
         this.targetCol = -1
+        const avoidedCols = [...this.avoidedCols, ...this.getUnreachableCols()]
 
         if (this.isOpening()){
             this.targetCol = this.openingCols[this.openingIndex]
@@ -68,7 +69,7 @@ export default abstract class CpuPlayer extends Player {
 
         // mistake: any column with space
         if (Math.random() < this.errorRate){
-            const free = [0,1,2,3,4,5].filter(c => this.board.matrix[2][c] === null && !this.avoidedCols.includes(c))
+            const free = [0,1,2,3,4,5].filter(c => this.board.matrix[2][c] === null && !avoidedCols.includes(c))
 
             if (free.length){
                 this.targetCol = free[randInt(free.length)]
@@ -88,7 +89,7 @@ export default abstract class CpuPlayer extends Player {
             let topCell
             
             for (let c=0; c<this.board.colCount; c++){
-                if (this.avoidedCols.includes(c)) continue
+                if (avoidedCols.includes(c)) continue
                 topCell = this.board.getTopCell(c)
                 if (topCell && topCell.color === targetColor && this.board.matrix[1][c] === null){
                     this.targetCol = c
@@ -98,7 +99,7 @@ export default abstract class CpuPlayer extends Player {
         } else {
             // for each jewel
             for(let i=0; i<3; i++){
-                let candidate = this.board.findTargetColumn(this.fallingBlock.jewels[i], this.avoidedCols)
+                let candidate = this.board.findTargetColumn(this.fallingBlock.jewels[i], avoidedCols)
                 if (candidate) {
                     this.targetCol = candidate
                     return
@@ -109,7 +110,7 @@ export default abstract class CpuPlayer extends Player {
         // build column candidates
         let median = this.fallingBlock.getMedianColor()
         //let 
-        let candidates = this.board.stats.getMaxColumnOccurrences(median).filter(c => !this.avoidedCols.includes(c))
+        let candidates = this.board.stats.getMaxColumnOccurrences(median).filter(c => !avoidedCols.includes(c))
 
         // clear prediction
         let combinations = this.fallingBlock.getAllCombinations()
@@ -127,20 +128,42 @@ export default abstract class CpuPlayer extends Player {
         }
 
         // no direct clear: prepare the next ones
-        const placement = this.board.findBestPlacement(this.fallingBlock.jewels, this.avoidedCols)
+        const placement = this.board.findBestPlacement(this.fallingBlock.jewels, avoidedCols)
 
         if (placement){
             this.targetCol = placement.col
             this.plannedColors = this.getColorOrder(placement.jewels)
         } else {
             // still no luck...
-            this.targetCol = this.board.getLowestColumn(this.avoidedCols)
+            this.targetCol = this.board.getLowestColumn(avoidedCols)
             if (this.pushesWhenStuck) setTimeout(() => this.pushOpponent(), 500)
         }
     }
 
     private getColorOrder(jewels: Jewel[]): string {
         return jewels.map(jw => jw.color).join()
+    }
+
+    // columns that are completely full, and the ones behind them
+    private getUnreachableCols(): number[] {
+        const isFull = (c: number) => this.board.matrix[0][c] !== null
+
+        return [0,1,3,4,5].filter(col => {
+            const step = Math.sign(col - 2)
+            for (let c=2+step; c !== col+step; c += step) if (isFull(c)) return true
+            return false
+        })
+    }
+
+    // the block could land by accident on a tall column before reaching its target
+    private isCrossingTallColumn(): boolean {
+        const step = Math.sign(this.targetCol - this.fallingBlock.col)
+
+        for (let c=this.fallingBlock.col; c !== this.targetCol; c += step){
+            if (this.board.matrix[5][c]) return true
+        }
+
+        return false
     }
 
     private isOpening(): boolean {
@@ -159,16 +182,18 @@ export default abstract class CpuPlayer extends Player {
 
         this.auxTicks++
 
-        if (this.auxTicks >= 5 && this.fallingBlock.row > -2.5 && !this.doNotMove){
+        // hurry sideways, without waiting for the block to enter the board
+        const hurry = this.targetCol >= 0 && this.isCrossingTallColumn()
+        const canMove = hurry ? this.auxTicks >= 2 : this.auxTicks >= 5 && this.fallingBlock.row > -2.5
+
+        if (canMove && !this.doNotMove){
             this.auxTicks = 0
 
             let currentCol = this.fallingBlock.col
 
             if (currentCol > this.targetCol) {
-                if (currentCol != 1 || this.board.matrix[2][0] === null){
-                    this.fallingBlock.moveLeft(this.board)
-                    this.timesRotated = 0
-                }
+                this.fallingBlock.moveLeft(this.board)
+                this.timesRotated = 0
             } else if (currentCol < this.targetCol) {
                 // if (currentCol === 3 && this.board.matrix[2][4]){
                 //     console.log("Column 4 avoided for", this.getName())
@@ -182,7 +207,7 @@ export default abstract class CpuPlayer extends Player {
             }
         }
 
-        if (opening) return
+        if (opening || hurry) return
 
         if (this.auxTicks % 5 === 0){
             let topCell = this.board.getTopCell(this.fallingBlock.col)
