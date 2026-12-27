@@ -74,6 +74,11 @@
             text-align: center;
         }
 
+        .characters {
+            display: flex;
+            gap: 15px;
+        }
+
         .enemy-box {
             margin-top: 50px;
         }
@@ -183,7 +188,10 @@
         </div>
 
         <p class="board time-box" id="match-time">0:00</p>
-        <canvas class="enemy-box board" width="150px" height="150px"></canvas>
+        <div class="characters">
+            <canvas class="enemy-box board" id="left-character" width="150px" height="150px" hidden></canvas>
+            <canvas class="enemy-box board" id="right-character" width="150px" height="150px"></canvas>
+        </div>
             
         </div>
     </div>

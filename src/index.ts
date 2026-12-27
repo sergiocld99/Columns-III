@@ -4,6 +4,7 @@ import SFX from "./sfx";
 import { randInt } from "./utils";
 import Match from "./match/match";
 import { MatchStatus } from "./match/matchStatus";
+import CharacterBox from "./characterBox";
 import Player from "./player/player";
 import ManualPlayer from "./player/manualPlayer";
 import Mommy from "./player/enemies/mommy";
@@ -48,43 +49,16 @@ function loadImgJewels(stage: number) {
     }
 }
 
-// Player 2 GFX
-const characterCanvas = document.getElementsByClassName("enemy-box")[0] as HTMLCanvasElement
-const characterCtx = characterCanvas.getContext("2d")!
-let rivalImgs: HTMLImageElement[] = []
-
-// 1: normal, 2: scared, 3: happy
-function loadRivalImgs(name: string) {
-    rivalImgs = [1, 2, 3].map(i => {
-        let img = new Image()
-        img.src = `gfx/${name.toLowerCase()}-${i}.png`
-        return img
-    })
-}
+// CHARACTERS (the left one is only shown in CPU vs CPU)
+const leftBox = new CharacterBox(document.getElementById("left-character") as HTMLCanvasElement)
+const rightBox = new CharacterBox(document.getElementById("right-character") as HTMLCanvasElement)
 
 // Rivals available for player 2, from level 1 to 12 (keys match the options of the rival selector)
 const RIVALS = { Spider, Bat, Skeleton, Chest, Ghost, Snake, Zombi, Scorpion, Witch, Mommy, Sphinx, Anubis }
 type RivalName = keyof typeof RIVALS
 let rivalName: RivalName = "Anubis"
 let cpu1Name: RivalName = "Sphinx"
-loadRivalImgs(rivalName)
-
-// Accepts any image size: fills the box with the centered square of the image, without distortion
-function drawRivalImg(img: HTMLImageElement) {
-    const side = Math.min(img.naturalWidth, img.naturalHeight)
-    const sx = (img.naturalWidth - side) / 2
-    const sy = (img.naturalHeight - side) / 2
-    characterCtx.drawImage(img, sx, sy, side, side, 0, 0, characterCanvas.width, characterCanvas.height)
-}
-
-// Used when the rival has no images
-function drawRivalName(scared: boolean, happy: boolean) {
-    characterCtx.fillStyle = scared ? "red" : happy ? "aqua" : "white"
-    characterCtx.font = "bold 26px Arial"
-    characterCtx.textAlign = "center"
-    characterCtx.textBaseline = "middle"
-    characterCtx.fillText(rivalName, characterCanvas.width / 2, characterCanvas.height / 2)
-}
+rightBox.load(rivalName)
 
 // COMMON SETUP
 const sfx = new SFX(randInt(5)+1)
@@ -119,7 +93,7 @@ const cpuButton = document.getElementById("mode-cpu") as HTMLButtonElement
 
 function setRival(name: RivalName) {
     rivalName = name
-    loadRivalImgs(name)
+    rightBox.load(name)
     player2 = new RIVALS[name](document, "right", sfx, blockGenerator, 1)
 
     player1.opponent = player2
@@ -170,6 +144,8 @@ function startMatch(manual: boolean) {
     else {
         cpu1Name = cpu1Select.value as RivalName
         player1 = new RIVALS[cpu1Name](document, "left", sfx, blockGenerator, 0)
+        leftBox.load(cpu1Name)
+        leftBox.show()
     }
 
     setRival(rivalSelect.value as RivalName)
@@ -203,22 +179,9 @@ setInterval(() => {
     player2.drawBoard(imgJewels)
 }, 20)
 
-let characterTick = 0
-
 setInterval(() => {
-    characterCtx.clearRect(0,0,characterCanvas.width, characterCanvas.height)
-    characterTick = (characterTick+1) % 2
-    const scared = player2.isScared() && player1.board.matrix[0][2] === null
-    const happy = !scared && player1.isScared()
-
-    // missing images fall back to the normal one, and then to the name
-    const isLoaded = (img: HTMLImageElement) => img.naturalWidth > 0
-    let wanted = happy ? rivalImgs[2] : rivalImgs[0]
-    if (scared && (characterTick || !player2.alternatesWhenScared)) wanted = rivalImgs[1]
-    const resource = [wanted, rivalImgs[0]].find(isLoaded)
-
-    if (resource) drawRivalImg(resource)
-    else drawRivalName(scared, happy)
+    leftBox.draw(player1, player2)
+    rightBox.draw(player2, player1)
 
     // time
     const timeEl = document.getElementById("match-time") as HTMLParagraphElement
