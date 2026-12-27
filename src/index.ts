@@ -101,10 +101,29 @@ function setRival(name: RivalName) {
     match.setPlayers(player1, player2)
 }
 
-// next level, or null if the current rival is the last one
-function getNextRival(): RivalName | null {
+function setCpu1(name: RivalName) {
+    cpu1Name = name
+    leftBox.load(name)
+    leftBox.show()
+    player1 = new RIVALS[name](document, "left", sfx, blockGenerator, 0)
+
+    player1.opponent = player2
+    player2.opponent = player1
+    match.setPlayers(player1, player2)
+}
+
+// who replaces the loser: the next level, or null to repeat the match
+function getReplacement(): RivalName | null {
+    if (player1.hasLost && player1 instanceof ManualPlayer) return null
+
     const names = Object.keys(RIVALS) as RivalName[]
-    return names[names.indexOf(rivalName) + 1] ?? null
+    const [loser, winner] = player2.hasLost ? [rivalName, cpu1Name] : [cpu1Name, rivalName]
+    const nextLevels = names.slice(names.indexOf(loser) + 1)
+
+    if (player1 instanceof ManualPlayer) return nextLevels[0] ?? null
+
+    // skip the winner, so a CPU does not play against itself
+    return nextLevels.find(name => name !== winner) ?? null
 }
 
 // same options as the rival selector
@@ -117,17 +136,18 @@ const endTitle = document.getElementById("end-title") as HTMLParagraphElement
 const endHint = document.getElementById("end-hint") as HTMLParagraphElement
 
 function showEndMessage() {
-    const nextRival = getNextRival()
+    const replacement = getReplacement()
 
     if (!(player1 instanceof ManualPlayer)) {
         endTitle.textContent = player2.hasLost ? `Ganó ${cpu1Name} (izquierda)` : `Ganó ${rivalName} (derecha)`
-        endHint.textContent = "Enter: otra partida"
+        const loser = player2.hasLost ? rivalName : cpu1Name
+        endHint.textContent = replacement ? `Enter: ${replacement} reemplaza a ${loser}` : "Enter: revancha"
     } else if (!player2.hasLost) {
         endTitle.textContent = "Perdiste"
         endHint.textContent = `Enter: revancha contra ${rivalName}`
-    } else if (nextRival) {
+    } else if (replacement) {
         endTitle.textContent = "¡Ganaste!"
-        endHint.textContent = `Enter: siguiente rival, ${nextRival}`
+        endHint.textContent = `Enter: siguiente rival, ${replacement}`
     } else {
         endTitle.textContent = "¡Completaste el juego!"
         endHint.textContent = `Enter: otra partida contra ${rivalName}`
@@ -141,12 +161,7 @@ function startMatch(manual: boolean) {
     blockGenerator.setColors(COLORS.slice(0, Number(colorSelect.value)))
 
     if (manual) player1 = new ManualPlayer(document, "left", sfx, blockGenerator)
-    else {
-        cpu1Name = cpu1Select.value as RivalName
-        player1 = new RIVALS[cpu1Name](document, "left", sfx, blockGenerator, 0)
-        leftBox.load(cpu1Name)
-        leftBox.show()
-    }
+    else setCpu1(cpu1Select.value as RivalName)
 
     setRival(rivalSelect.value as RivalName)
 
@@ -196,9 +211,10 @@ document.addEventListener("keydown", e => {
             loadImgJewels(sfx.stage)
             blockGenerator.reset()
 
-            // in manual mode, winning leads to the next level
-            const nextRival = getNextRival()
-            if (player1 instanceof ManualPlayer && player2.hasLost && nextRival) setRival(nextRival)
+            // the next level replaces the loser (never the manual player)
+            const replacement = getReplacement()
+            if (replacement && player2.hasLost) setRival(replacement)
+            else if (replacement) setCpu1(replacement)
 
             match.reset()
         }
