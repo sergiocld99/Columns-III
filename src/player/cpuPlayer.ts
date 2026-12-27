@@ -67,9 +67,9 @@ export default abstract class CpuPlayer extends Player {
             return
         }
 
-        // mistake: any column with space
+        // mistake: any column with more than 3 free cells
         if (Math.random() < this.errorRate){
-            const free = [0,1,2,3,4,5].filter(c => this.board.matrix[2][c] === null && !avoidedCols.includes(c))
+            const free = [0,1,2,3,4,5].filter(c => this.board.matrix[3][c] === null && !avoidedCols.includes(c))
 
             if (free.length){
                 this.targetCol = free[randInt(free.length)]
