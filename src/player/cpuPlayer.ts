@@ -59,7 +59,7 @@ export default abstract class CpuPlayer extends Player {
         this.doNotMove = false
         this.timesRotated = 0
         this.targetCol = -1
-        const avoidedCols = [...this.avoidedCols, ...this.getUnreachableCols()]
+        const avoidedCols = [...this.avoidedCols, ...this.getUnreachableCols(), ...this.getDeadlyCols()]
 
         if (this.isOpening()){
             this.targetCol = this.openingCols[this.openingIndex]
@@ -155,6 +155,19 @@ export default abstract class CpuPlayer extends Player {
         })
     }
 
+    // columns without space for the block, where it would not clear anything either
+    private getDeadlyCols(): number[] {
+        if (this.fallingBlock.isMagicStone()) return []
+
+        return [0,1,2,3,4,5].filter(c =>
+            this.board.getFreeCells(c) < 3 && !this.board.findSavingOrder(this.fallingBlock.jewels, c))
+    }
+
+    // the block does not fit in its target column, so it needs the exact order
+    private isTightTarget(): boolean {
+        return this.targetCol >= 0 && !this.fallingBlock.isMagicStone() && this.board.getFreeCells(this.targetCol) < 3
+    }
+
     // the block could land by accident on a tall column before reaching its target
     private isCrossingTallColumn(): boolean {
         const step = Math.sign(this.targetCol - this.fallingBlock.col)
@@ -183,7 +196,14 @@ export default abstract class CpuPlayer extends Player {
         this.auxTicks++
 
         // hurry sideways, without waiting for the block to enter the board
-        const hurry = this.targetCol >= 0 && this.isCrossingTallColumn()
+        const tight = !opening && this.isTightTarget()
+        const hurry = tight || (this.targetCol >= 0 && this.isCrossingTallColumn())
+
+        if (tight){
+            const order = this.board.findSavingOrder(this.fallingBlock.jewels, this.targetCol)
+            if (order && this.getColorOrder(order) !== this.getColorOrder(this.fallingBlock.jewels)) this.fallingBlock.rotate(this.sfx)
+        }
+
         const canMove = hurry ? this.auxTicks >= 2 : this.auxTicks >= 5 && this.fallingBlock.row > -2.5
 
         if (canMove && !this.doNotMove){

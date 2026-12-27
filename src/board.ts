@@ -469,11 +469,54 @@ export default class Board {
         return best
     }
 
+    getFreeCells(col: number): number {
+        return this.getLastEmptyRow(col) + 1
+    }
+
+    // order of the jewels that clears a line on a column where the block does not fit,
+    // counting only the jewels that stay inside the board. Without it, the match is lost
+    findSavingOrder(jewels: Jewel[], col: number): Jewel[] | null {
+        const topRow = this.getLastEmptyRow(col) - 2
+
+        for (let i=0; i<3; i++){
+            const order = [jewels[(3-i)%3], jewels[(4-i)%3], jewels[(5-i)%3]]
+            const cellAt = this.withBlock(order, col, topRow)
+
+            if (this.getLinesThrough(col, topRow).some(line => {
+                const [a, b, c] = line.map(([y,x]) => cellAt(y,x))
+                return a && b && c && a.equals(b) && b.equals(c)
+            })) return order
+        }
+
+        return null
+    }
+
+    // cells of the board as if the block were already placed
+    private withBlock(jewels: Jewel[], col: number, topRow: number): (r: number, c: number) => Cell {
+        return (r, c) => c === col && r >= topRow && r < topRow + 3 ? jewels[r-topRow] : this.matrix[r][c]
+    }
+
+    // lines of 3 cells that include the block: horizontal, vertical and diagonals
+    private getLinesThrough(col: number, topRow: number): Position[][] {
+        const lines: Position[][] = []
+
+        for (const [dr, dc] of [[0,1], [1,0], [1,1], [-1,1]]){
+            for (let r=0; r<this.rowCount; r++){
+                for (let c=Math.max(col-2, 0); c<=col; c++){
+                    const line: Position[] = [[r,c], [r+dr,c+dc], [r+2*dr,c+2*dc]]
+                    const [lastRow, lastCol] = line[2]
+                    if (lastRow < 0 || lastRow >= this.rowCount || lastCol >= this.colCount) continue
+                    if (line.some(([y,x]) => x === col && y >= topRow && y < topRow + 3)) lines.push(line)
+                }
+            }
+        }
+
+        return lines
+    }
+
     private getPlacementScore(jewels: Jewel[], col: number): number {
         const topRow = this.getLastEmptyRow(col) - 2
-        const cellAt = (r: number, c: number): Cell =>
-            c === col && r >= topRow && r < topRow + 3 ? jewels[r-topRow] : this.matrix[r][c]
-
+        const cellAt = this.withBlock(jewels, col, topRow)
         const height = this.rowCount - topRow
         let score = -0.06 * height * height
 
@@ -483,20 +526,7 @@ export default class Board {
         // do not cover a pair that is ready to be completed
         if (this.getTopCellsSameColor(col)) score -= 2
 
-        // lines of 3 cells that include the block: horizontal, vertical and diagonals
-        for (const [dr, dc] of [[0,1], [1,0], [1,1], [-1,1]]){
-            for (let r=0; r<this.rowCount; r++){
-                for (let c=Math.max(col-2, 0); c<=col; c++){
-                    const line: Position[] = [[r,c], [r+dr,c+dc], [r+2*dr,c+2*dc]]
-                    const [lastRow, lastCol] = line[2]
-                    if (lastRow < 0 || lastRow >= this.rowCount || lastCol >= this.colCount) continue
-                    if (!line.some(([y,x]) => x === col && y >= topRow && y < topRow + 3)) continue
-
-                    score += this.getLineScore(line, cellAt)
-                }
-            }
-        }
-
+        this.getLinesThrough(col, topRow).forEach(line => score += this.getLineScore(line, cellAt))
         return score
     }
 
