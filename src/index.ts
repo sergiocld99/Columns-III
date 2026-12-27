@@ -56,8 +56,11 @@ const rightBox = new CharacterBox(document.getElementById("right-character") as 
 // Rivals available for player 2, from level 1 to 12 (keys match the options of the rival selector)
 const RIVALS = { Spider, Bat, Skeleton, Chest, Ghost, Snake, Zombi, Scorpion, Witch, Mommy, Sphinx, Anubis }
 type RivalName = keyof typeof RIVALS
-let rivalName: RivalName = "Anubis"
-let cpu1Name: RivalName = "Sphinx"
+
+// the menu starts with two different random characters
+const rivalNames = Object.keys(RIVALS) as RivalName[]
+let rivalName: RivalName = rivalNames.splice(randInt(rivalNames.length), 1)[0]
+let cpu1Name: RivalName = rivalNames[randInt(rivalNames.length)]
 rightBox.load(rivalName)
 
 // COMMON SETUP
@@ -128,6 +131,7 @@ function getReplacement(): RivalName | null {
 
 // same options as the rival selector
 cpu1Select.innerHTML = rivalSelect.innerHTML
+rivalSelect.value = rivalName
 cpu1Select.value = cpu1Name
 
 // END OF MATCH
