@@ -12,6 +12,8 @@ export default class Scorpion extends CpuPlayer {
     }
 
     protected shouldPush(): boolean {
+        if (this.blueScore < 10) return false
+        if (this.isScared()) return true
         return this.blueScore >= 30
     }
 
