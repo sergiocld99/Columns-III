@@ -8,6 +8,7 @@ export default class Mommy extends CpuPlayer {
     constructor(document: Document, preffix: string, sfx: SFX, blockGenerator: BlockGenerator, side: number){
         super(document, preffix, sfx, blockGenerator, side)
         this.maxSpeed -= 0.1
+        this.errorRate = 0.05
     }
 
     protected shouldPush(): boolean {

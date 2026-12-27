@@ -9,6 +9,7 @@ export default class Anubis extends Sphinx {
         super(document, preffix, sfx, blockGenerator, side)
         this.alternatesWhenScared = false
         this.extraLives = 1
+        this.errorRate = 0.01
         this.slowsWhenPunished = false
     }
 

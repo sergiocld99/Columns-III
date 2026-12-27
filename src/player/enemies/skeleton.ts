@@ -9,7 +9,7 @@ export default class Skeleton extends CpuPlayer {
     constructor(document: Document, preffix: string, sfx: SFX, blockGenerator: BlockGenerator, side: number){
         super(document, preffix, sfx, blockGenerator, side)
         this.maxSpeed = 0.16
-        this.errorRate = 0.22
+        this.errorRate = 0.40
     }
 
     protected shouldPush(): boolean {

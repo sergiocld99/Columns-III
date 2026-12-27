@@ -9,7 +9,7 @@ export default class Bat extends CpuPlayer {
     constructor(document: Document, preffix: string, sfx: SFX, blockGenerator: BlockGenerator, side: number){
         super(document, preffix, sfx, blockGenerator, side)
         this.maxSpeed = 0.13
-        this.errorRate = 0.26
+        this.errorRate = 0.45
     }
 
     protected shouldPush(): boolean {

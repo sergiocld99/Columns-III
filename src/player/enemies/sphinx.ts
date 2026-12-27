@@ -9,6 +9,7 @@ export default class Sphinx extends CpuPlayer {
     constructor(document: Document, preffix: string, sfx: SFX, blockGenerator: BlockGenerator, side: number){
         super(document, preffix, sfx, blockGenerator, side)
         this.alternatesWhenScared = true
+        this.errorRate = 0.02
     }
 
     protected shouldPush(): boolean {

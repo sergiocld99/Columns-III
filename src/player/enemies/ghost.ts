@@ -9,7 +9,7 @@ export default class Ghost extends CpuPlayer {
     constructor(document: Document, preffix: string, sfx: SFX, blockGenerator: BlockGenerator, side: number){
         super(document, preffix, sfx, blockGenerator, side)
         this.maxSpeed = 0.21
-        this.errorRate = 0.14
+        this.errorRate = 0.30
         this.avoidedCols = [5]
     }
 

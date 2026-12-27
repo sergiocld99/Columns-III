@@ -9,7 +9,7 @@ export default class Chest extends CpuPlayer {
     constructor(document: Document, preffix: string, sfx: SFX, blockGenerator: BlockGenerator, side: number){
         super(document, preffix, sfx, blockGenerator, side)
         this.maxSpeed = 0.19
-        this.errorRate = 0.18
+        this.errorRate = 0.35
         this.openingCols = [0, 2, 4, 1, 3, 5]
     }
 

@@ -10,7 +10,7 @@ export default class Snake extends CpuPlayer {
     constructor(document: Document, preffix: string, sfx: SFX, blockGenerator: BlockGenerator, side: number){
         super(document, preffix, sfx, blockGenerator, side)
         this.maxSpeed = 0.24
-        this.errorRate = 0.10
+        this.errorRate = 0.25
         this.pushesWhenStuck = false
         this.attacksWhenScared = false
     }

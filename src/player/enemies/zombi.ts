@@ -9,7 +9,7 @@ export default class Zombi extends CpuPlayer {
     constructor(document: Document, preffix: string, sfx: SFX, blockGenerator: BlockGenerator, side: number){
         super(document, preffix, sfx, blockGenerator, side)
         this.maxSpeed = 0.27
-        this.errorRate = 0.06
+        this.errorRate = 0.20
     }
 
     protected shouldPush(): boolean {
