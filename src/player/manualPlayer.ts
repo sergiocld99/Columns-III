@@ -11,10 +11,12 @@ export default class ManualPlayer extends Player {
 
         // KEY LISTENER
         document.addEventListener("keydown", e => {
-            if (e.key === "ArrowLeft") this.fallingBlock.moveLeft(this.board)
-            else if (e.key === "ArrowRight") this.fallingBlock.moveRight(this.board)
+            const canMove = !this.isWaitingBlock()
+
+            if (e.key === "ArrowLeft") canMove && this.fallingBlock.moveLeft(this.board)
+            else if (e.key === "ArrowRight") canMove && this.fallingBlock.moveRight(this.board)
             else if (e.key === "ArrowDown") this.pressingDown = true
-            else if (e.key === " ") this.fallingBlock.rotate(sfx)
+            else if (e.key === " ") canMove && this.fallingBlock.rotate(sfx)
             else if (e.key === 'z' || e.key === 'Z') this.pushOpponent()
             else console.log(e.key)
         })

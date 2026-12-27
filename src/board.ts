@@ -8,6 +8,8 @@ import BoardStats from "./stats/BoardStats";
 type Cell = Jewel | null
 type Position = [number, number]
 
+type Placement = { col: number, jewels: Jewel[] }
+
 export default class Board {
     matrix: Cell[][]
     toClear: Position[] = []
@@ -66,8 +68,8 @@ export default class Board {
 
     clearPending() : boolean {
         this.toClear.forEach(pos => {
-            let color = this.matrix[pos[0]][pos[1]]?.color
-            if (color) this.stats.removeOcurrence(color, pos[1])
+            let jw = this.matrix[pos[0]][pos[1]]
+            if (jw && !jw.mysterious) this.stats.removeOcurrence(jw.color, pos[1])
             this.matrix[pos[0]][pos[1]] = null
         })
         this.toClear = []
@@ -86,8 +88,29 @@ export default class Board {
         for (let r=1; r<this.rowCount; r++) this.checkDescendingDiagonal(r,0)
         for (let r=this.rowCount-2; r>=0; r--) this.checkAscendingDiagonal(r,0)
 
+        this.addContiguousMysterious()
         this.toClear.forEach(pos => this.matrix[pos[0]][pos[1]]?.setClearing())
         return this.toClear.length > 0
+    }
+
+    // mysterious jewels only break next to a real jewel that is being cleared
+    private addContiguousMysterious() {
+        const found = new Set<Jewel>()
+
+        // copy, because the mysterious ones added here must not break others
+        for (const [r, c] of [...this.toClear]){
+            const source = this.matrix[r][c]
+            if (!source || source.mysterious || source.isMagicStoneType()) continue
+
+            for (const [y, x] of [[r-1,c], [r+1,c], [r,c-1], [r,c+1]] as Position[]){
+                const jw = this.matrix[y]?.[x]
+
+                if (jw?.mysterious && !found.has(jw)){
+                    found.add(jw)
+                    this.toClear.push([y, x])
+                }
+            }
+        }
     }
 
     checkColumn(col: number) {
@@ -250,21 +273,24 @@ export default class Board {
     }
 
     private applyGravityEverywhere(): boolean {
-        const bottomRow = this.rowCount - 1
+        // make space first, so the jewels that were outside can enter
+        this.dropFloatingJewels()
 
-        // add jewels that were outside
         // array is ordered from bottom to top
-        this.jewelsOutside.forEach((jo, i) => {
-            let r = this.jewelsOutside.length-i-1
-            if (this.matrix[r][jo.column] === null){
-                this.matrix[r][jo.column] = new Jewel(jo.color)
-            } else {
-                return false
-            }
+        // the ones that do not fit stay outside, and the match is lost if no other clear makes space
+        this.jewelsOutside = this.jewelsOutside.filter(jo => {
+            const row = this.getLastEmptyRow(jo.column)
+            if (row < 0) return true
+
+            this.matrix[row][jo.column] = new Jewel(jo.color)
+            return false
         })
 
-        // clear jewels outside
-        this.jewelsOutside = []
+        return true
+    }
+
+    private dropFloatingJewels() {
+        const bottomRow = this.rowCount - 1
 
         for (let c=0; c<this.colCount; c++){
             let spaces = 0
@@ -280,8 +306,6 @@ export default class Board {
                 }
             }
         }
-
-        return true
     }
 
     // ----------------------------------------------------
@@ -292,6 +316,22 @@ export default class Board {
         }
 
         return false
+    }
+
+    getJewels(): { jewel: Jewel, row: number, col: number }[] {
+        const jewels: { jewel: Jewel, row: number, col: number }[] = []
+
+        this.matrix.forEach((cells, row) => {
+            cells.forEach((jewel, col) => {
+                if (jewel) jewels.push({ jewel, row, col })
+            })
+        })
+
+        return jewels
+    }
+
+    hasDroppingJewels(): boolean {
+        return this.matrix.some(row => row.some(jw => jw !== null && jw.isDropping()))
     }
 
     draw(imgJewels: HTMLImageElement[], ctx: CanvasRenderingContext2D, ticks: number, bw: boolean){
@@ -319,11 +359,11 @@ export default class Board {
 
     // ---- CPU STRATEGIES ----------------
 
-    getLowestColumn(): number {
+    getLowestColumn(avoidedCols: number[] = []): number {
         let minHeight = this.getColumnHeight(2) + 2
         let currHeight: number
         let bestCol = 2
-        let candidates = [0,1,3,4,5]
+        let candidates = [0,1,3,4,5].filter(c => !avoidedCols.includes(c))
 
         candidates.forEach(c => {
             currHeight = this.getColumnHeight(c)
@@ -392,6 +432,7 @@ export default class Board {
             let aux = this.matrix[r][col]
             
             if (aux){
+                if (aux.mysterious) return null
                 if (res === null) res = aux
                 else if (res.color === aux.color) return res
                 else return null
@@ -403,8 +444,109 @@ export default class Board {
         return null
     }
 
-    findTargetColumn(jw: Jewel): number | null {
+    // best column and jewel order for a block that cannot clear anything yet
+    findBestPlacement(jewels: Jewel[], avoidedCols: number[] = []): Placement | null {
+        let best: Placement | null = null
+        let bestScore = -Infinity
+
+        for (let col=0; col<this.colCount; col++){
+            if (this.matrix[2][col] || avoidedCols.includes(col)) continue
+
+            for (let i=0; i<3; i++){
+                // same orders that are obtained by rotating the block
+                const order = [jewels[(3-i)%3], jewels[(4-i)%3], jewels[(5-i)%3]]
+                const score = this.getPlacementScore(order, col)
+
+                if (score > bestScore){
+                    bestScore = score
+                    best = { col, jewels: order }
+                }
+            }
+        }
+
+        return best
+    }
+
+    getFreeCells(col: number): number {
+        return this.getLastEmptyRow(col) + 1
+    }
+
+    // order of the jewels that saves the match on a column where the block does not fit:
+    // it clears enough cells of that column, using only the jewels that stay inside the board
+    findSavingOrder(jewels: Jewel[], col: number): Jewel[] | null {
+        const topRow = this.getLastEmptyRow(col) - 2
+
+        for (let i=0; i<3; i++){
+            const order = [jewels[(3-i)%3], jewels[(4-i)%3], jewels[(5-i)%3]]
+            const cellAt = this.withBlock(order, col, topRow)
+
+            const clearedRows = new Set<number>()
+
+            this.getLinesThrough(col, topRow).forEach(line => {
+                const [a, b, c] = line.map(([y,x]) => cellAt(y,x))
+                if (!a || !b || !c || !a.equals(b) || !b.equals(c)) return
+                line.forEach(([y,x]) => { if (x === col) clearedRows.add(y) })
+            })
+
+            // each jewel outside needs one of those cells
+            if (clearedRows.size > 0 && clearedRows.size >= -topRow) return order
+        }
+
+        return null
+    }
+
+    // cells of the board as if the block were already placed
+    private withBlock(jewels: Jewel[], col: number, topRow: number): (r: number, c: number) => Cell {
+        return (r, c) => c === col && r >= topRow && r < topRow + 3 ? jewels[r-topRow] : this.matrix[r][c]
+    }
+
+    // lines of 3 cells that include the block: horizontal, vertical and diagonals
+    private getLinesThrough(col: number, topRow: number): Position[][] {
+        const lines: Position[][] = []
+
+        for (const [dr, dc] of [[0,1], [1,0], [1,1], [-1,1]]){
+            for (let r=0; r<this.rowCount; r++){
+                for (let c=Math.max(col-2, 0); c<=col; c++){
+                    const line: Position[] = [[r,c], [r+dr,c+dc], [r+2*dr,c+2*dc]]
+                    const [lastRow, lastCol] = line[2]
+                    if (lastRow < 0 || lastRow >= this.rowCount || lastCol >= this.colCount) continue
+                    if (line.some(([y,x]) => x === col && y >= topRow && y < topRow + 3)) lines.push(line)
+                }
+            }
+        }
+
+        return lines
+    }
+
+    private getPlacementScore(jewels: Jewel[], col: number): number {
+        const topRow = this.getLastEmptyRow(col) - 2
+        const cellAt = this.withBlock(jewels, col, topRow)
+        const height = this.rowCount - topRow
+        let score = -0.06 * height * height
+
+        // keep free the column where blocks appear
+        if (col === 2) score -= height > 6 ? 3 : 0.75
+
+        // do not cover a pair that is ready to be completed
+        if (this.getTopCellsSameColor(col)) score -= 2
+
+        this.getLinesThrough(col, topRow).forEach(line => score += this.getLineScore(line, cellAt))
+        return score
+    }
+
+    private getLineScore(line: Position[], cellAt: (r: number, c: number) => Cell): number {
+        const filled = line.map(([r,c]) => cellAt(r,c)).filter((jw): jw is Jewel => jw !== null)
+        if (filled.length < 2 || !filled.every(jw => jw.equals(filled[0]))) return 0
+        if (filled.length === 3) return 12
+
+        // one jewel is missing: better if its cell can be filled right now
+        const [r, c] = line.find(([y,x]) => cellAt(y,x) === null)!
+        return r === this.rowCount - 1 || cellAt(r+1, c) ? 2 : 1
+    }
+
+    findTargetColumn(jw: Jewel, avoidedCols: number[] = []): number | null {
         for (let c=0; c<this.colCount; c++){
+            if (avoidedCols.includes(c)) continue
             let curr = this.getTopCellsSameColor(c)
             if (curr && curr.equals(jw)) return c
         }
@@ -523,13 +665,13 @@ export default class Board {
         }
     }
 
-    poisonColumn(colIndex: number): number {
+    poisonColumn(colIndex: number, order = 0): number {
         for (let r=this.rowCount-1; r>=0; r--){
             let dest = this.matrix[r][colIndex]
             
             if (!dest){
-                let jw = new Jewel(Math.floor(Math.random() * 6))
-                jw.mysterious = true
+                let jw = Jewel.createMysterious()
+                jw.startDrop(order)
                 this.matrix[r][colIndex] = jw
                 return 1
             }
@@ -560,14 +702,19 @@ export default class Board {
         })
     }
 
-    removeColumn(col: number){
-        for (let r=0; r<this.rowCount; r++){
-            let cell = this.matrix[r][col]
-
-            if (cell && !cell.isMagicStoneType()){
-                this.matrix[r][col] = null
-            }
-            
+    // everything above falls at once, including the magic stone that is being cleared
+    removeBottomRows(count: number){
+        for (let r=this.rowCount-count; r<this.rowCount; r++){
+            this.matrix[r].forEach((jw, c) => {
+                if (!jw || jw.isMagicStoneType()) return
+                if (!jw.mysterious) this.stats.removeOcurrence(jw.color, c)
+                this.matrix[r][c] = null
+            })
         }
+
+        this.dropFloatingJewels()
+        this.toClear = this.getJewels()
+            .filter(({ jewel }) => jewel.isMagicStoneType())
+            .map(({ row, col }): Position => [row, col])
     }
 }

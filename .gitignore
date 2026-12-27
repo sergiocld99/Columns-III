@@ -1,2 +1,7 @@
 dist/*.js
 node_modules
+
+# Local rival images (only Sphinx is versioned)
+dist/gfx/*
+!dist/gfx/sphinx-*.png
+gfx-originales/

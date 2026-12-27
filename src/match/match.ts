@@ -18,6 +18,10 @@ export default class Match {
         this.players = [player1, player2]
     }
 
+    setPlayers(player1: Player, player2: Player){
+        this.players = [player1, player2]
+    }
+
     start(){
         this.status = MatchStatus.STARTING
         this.sfx.playIntro(this)

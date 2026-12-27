@@ -74,6 +74,11 @@
             text-align: center;
         }
 
+        .characters {
+            display: flex;
+            gap: 15px;
+        }
+
         .enemy-box {
             margin-top: 50px;
         }
@@ -85,6 +90,81 @@
         .enemy-img {
             width: 150px;
             height: 150px;
+        }
+
+        #start-overlay {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            align-items: center;
+            justify-content: center;
+            background-color: rgba(0, 0, 0, 0.75);
+            color: white;
+            font-size: 30px;
+        }
+
+        #start-overlay select {
+            padding: 8px;
+            border: 3px solid white;
+            background-color: black;
+            color: white;
+            font: inherit;
+            cursor: pointer;
+        }
+
+        #start-overlay select:focus {
+            border-color: aqua;
+            outline: none;
+        }
+
+        #start-overlay button {
+            min-width: 300px;
+            padding: 15px;
+            border: 3px solid white;
+            background-color: black;
+            color: white;
+            font: inherit;
+            cursor: pointer;
+        }
+
+        #start-overlay button:hover,
+        #start-overlay button:focus {
+            border-color: aqua;
+            color: aqua;
+            outline: none;
+        }
+
+        #start-overlay .cpu1 {
+            font-size: 18px;
+        }
+
+        #end-message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            padding: 25px 40px;
+            border: 3px solid aqua;
+            background-color: rgba(0, 0, 0, 0.85);
+            color: white;
+            font-size: 20px;
+            text-align: center;
+        }
+
+        #end-message[hidden] {
+            display: none;
+        }
+
+        #end-title {
+            margin-bottom: 10px;
+            color: aqua;
+            font-size: 40px;
+        }
+
+        #start-overlay .controls {
+            font-size: 16px;
         }
     </style>
 </head>
@@ -108,12 +188,53 @@
         </div>
 
         <p class="board time-box" id="match-time">0:00</p>
-        <canvas class="enemy-box board" width="150px" height="150px"></canvas>
+        <div class="characters">
+            <canvas class="enemy-box board" id="left-character" width="150px" height="150px" hidden></canvas>
+            <canvas class="enemy-box board" id="right-character" width="150px" height="150px"></canvas>
+        </div>
             
         </div>
     </div>
     
     <canvas class="board player-board" id="right_board" width="300px" height="650px"></canvas>
+
+    <div id="start-overlay">
+        <label>Rival:
+            <select id="rival-select">
+                <option value="Spider">1. Spider</option>
+                <option value="Bat">2. Bat</option>
+                <option value="Skeleton">3. Skeleton</option>
+                <option value="Chest">4. Chest</option>
+                <option value="Ghost">5. Ghost</option>
+                <option value="Snake">6. Snake</option>
+                <option value="Zombi">7. Zombi</option>
+                <option value="Scorpion">8. Scorpion</option>
+                <option value="Witch">9. Witch</option>
+                <option value="Mommy">10. Mommy</option>
+                <option value="Sphinx">11. Sphinx</option>
+                <option value="Anubis" selected>12. Anubis</option>
+            </select>
+        </label>
+        <label>Colores:
+            <select id="color-select">
+                <option value="4">4 (fácil)</option>
+                <option value="5">5 (normal)</option>
+                <option value="6" selected>6 (difícil)</option>
+            </select>
+        </label>
+        <p>Elegí el modo de juego</p>
+        <button id="mode-manual">Manual vs CPU</button>
+        <button id="mode-cpu">CPU vs CPU</button>
+        <label class="cpu1">CPU 1 (izquierda), solo en CPU vs CPU:
+            <select id="cpu1-select"></select>
+        </label>
+        <p class="controls">Flechas: mover y bajar | Espacio: rotar | Z: atacar</p>
+    </div>
+
+    <div id="end-message" hidden>
+        <p id="end-title"></p>
+        <p id="end-hint"></p>
+    </div>
 
     <!-- Hidden Images -->
     <img src="jewels/mysterious.png" id="mysterious">

@@ -4,12 +4,21 @@ import SFX from "./sfx";
 import { randInt } from "./utils";
 import Match from "./match/match";
 import { MatchStatus } from "./match/matchStatus";
+import CharacterBox from "./characterBox";
+import Player from "./player/player";
 import ManualPlayer from "./player/manualPlayer";
 import Mommy from "./player/enemies/mommy";
 import Sphinx from "./player/enemies/sphinx";
 import Witch from "./player/enemies/witch";
 import Scorpion from "./player/enemies/scorpion";
 import Spider from "./player/enemies/spider";
+import Anubis from "./player/enemies/anubis";
+import Bat from "./player/enemies/bat";
+import Skeleton from "./player/enemies/skeleton";
+import Chest from "./player/enemies/chest";
+import Ghost from "./player/enemies/ghost";
+import Snake from "./player/enemies/snake";
+import Zombi from "./player/enemies/zombi";
 
 let imgJewels: HTMLImageElement[] = []
 
@@ -40,28 +49,31 @@ function loadImgJewels(stage: number) {
     }
 }
 
-// Player 2 GFX
-const characterCanvas = document.getElementsByClassName("enemy-box")[0] as HTMLCanvasElement
-const characterCtx = characterCanvas.getContext("2d")!
-const sphinxImgs = Array(3)
+// CHARACTERS (the left one is only shown in CPU vs CPU)
+const leftBox = new CharacterBox(document.getElementById("left-character") as HTMLCanvasElement)
+const rightBox = new CharacterBox(document.getElementById("right-character") as HTMLCanvasElement)
 
-for (let i=0; i<sphinxImgs.length; i++) {
-    let img = new Image()
-    img.src = `gfx/sphinx-${i+1}.png`
-    sphinxImgs[i] = img
-}
+// Rivals available for player 2, from level 1 to 12 (keys match the options of the rival selector)
+const RIVALS = { Spider, Bat, Skeleton, Chest, Ghost, Snake, Zombi, Scorpion, Witch, Mommy, Sphinx, Anubis }
+type RivalName = keyof typeof RIVALS
+let rivalName: RivalName = "Anubis"
+let cpu1Name: RivalName = "Sphinx"
+rightBox.load(rivalName)
 
 // COMMON SETUP
 const sfx = new SFX(randInt(5)+1)
-const blockGenerator = new BlockGenerator([0, 3, 4, 5, 1])
+
+// Order in which the colors are added: a match with N colors uses the first N
+const COLORS = [0, 3, 4, 5, 1, 2]
+const blockGenerator = new BlockGenerator(COLORS)
 loadImgJewels(sfx.stage)
 
-// SETUP FOR PLAYER 1
-let player1 = new Sphinx(document, "left", sfx, blockGenerator, 0)
+// SETUP FOR PLAYER 1 (CPU by default, replaced if manual mode is chosen)
+let player1: Player = new Sphinx(document, "left", sfx, blockGenerator, 0)
 player1.drawNextBlock(imgJewels)
 
-// SETUP FOR PLAYER 2
-let player2 = new Sphinx(document, "right", sfx, blockGenerator, 1)
+// SETUP FOR PLAYER 2 (replaced by the chosen rival)
+let player2: Player = new Sphinx(document, "right", sfx, blockGenerator, 1)
 player2.drawNextBlock(imgJewels)
 
 // SET OPPONENTS
@@ -69,15 +81,106 @@ player1.opponent = player2
 player2.opponent = player1
 
 const match = new Match(sfx, player1, player2)
-setTimeout(() => match.start(), 1000)
+
+// MODE SELECTION
+// The match starts on click because browsers block audio until the user interacts with the page
+const startOverlay = document.getElementById("start-overlay") as HTMLDivElement
+const manualButton = document.getElementById("mode-manual") as HTMLButtonElement
+const rivalSelect = document.getElementById("rival-select") as HTMLSelectElement
+const colorSelect = document.getElementById("color-select") as HTMLSelectElement
+const cpu1Select = document.getElementById("cpu1-select") as HTMLSelectElement
+const cpuButton = document.getElementById("mode-cpu") as HTMLButtonElement
+
+function setRival(name: RivalName) {
+    rivalName = name
+    rightBox.load(name)
+    player2 = new RIVALS[name](document, "right", sfx, blockGenerator, 1)
+
+    player1.opponent = player2
+    player2.opponent = player1
+    match.setPlayers(player1, player2)
+}
+
+function setCpu1(name: RivalName) {
+    cpu1Name = name
+    leftBox.load(name)
+    leftBox.show()
+    player1 = new RIVALS[name](document, "left", sfx, blockGenerator, 0)
+
+    player1.opponent = player2
+    player2.opponent = player1
+    match.setPlayers(player1, player2)
+}
+
+// who replaces the loser: the next level, or null to repeat the match
+function getReplacement(): RivalName | null {
+    if (player1.hasLost && player1 instanceof ManualPlayer) return null
+
+    const names = Object.keys(RIVALS) as RivalName[]
+    const [loser, winner] = player2.hasLost ? [rivalName, cpu1Name] : [cpu1Name, rivalName]
+    const nextLevels = names.slice(names.indexOf(loser) + 1)
+
+    if (player1 instanceof ManualPlayer) return nextLevels[0] ?? null
+
+    // skip the winner, so a CPU does not play against itself
+    return nextLevels.find(name => name !== winner) ?? null
+}
+
+// same options as the rival selector
+cpu1Select.innerHTML = rivalSelect.innerHTML
+cpu1Select.value = cpu1Name
+
+// END OF MATCH
+const endMessage = document.getElementById("end-message") as HTMLDivElement
+const endTitle = document.getElementById("end-title") as HTMLParagraphElement
+const endHint = document.getElementById("end-hint") as HTMLParagraphElement
+
+function showEndMessage() {
+    const replacement = getReplacement()
+
+    if (!(player1 instanceof ManualPlayer)) {
+        endTitle.textContent = player2.hasLost ? `Ganó ${cpu1Name} (izquierda)` : `Ganó ${rivalName} (derecha)`
+        const loser = player2.hasLost ? rivalName : cpu1Name
+        endHint.textContent = replacement ? `Enter: ${replacement} reemplaza a ${loser}` : "Enter: revancha"
+    } else if (!player2.hasLost) {
+        endTitle.textContent = "Perdiste"
+        endHint.textContent = `Enter: revancha contra ${rivalName}`
+    } else if (replacement) {
+        endTitle.textContent = "¡Ganaste!"
+        endHint.textContent = `Enter: siguiente rival, ${replacement}`
+    } else {
+        endTitle.textContent = "¡Completaste el juego!"
+        endHint.textContent = `Enter: otra partida contra ${rivalName}`
+    }
+
+    endMessage.hidden = false
+}
+
+function startMatch(manual: boolean) {
+    // before creating the players, because they take their first blocks from the generator
+    blockGenerator.setColors(COLORS.slice(0, Number(colorSelect.value)))
+
+    if (manual) player1 = new ManualPlayer(document, "left", sfx, blockGenerator)
+    else setCpu1(cpu1Select.value as RivalName)
+
+    setRival(rivalSelect.value as RivalName)
+
+    startOverlay.remove()
+    match.start()
+}
+
+manualButton.addEventListener("click", () => startMatch(true))
+cpuButton.addEventListener("click", () => startMatch(false))
+manualButton.focus()
 
 // LOOPS
 setInterval(() => {
     player1.loop()
     player2.loop()
 
-    if (player1.status === PlayerStatus.PAUSE){
+    if (player1.status === PlayerStatus.PAUSE && match.status !== MatchStatus.ENDED){
         match.status = MatchStatus.ENDED
+        showEndMessage()
     }
 }, 30)
 
@@ -91,20 +194,9 @@ setInterval(() => {
     player2.drawBoard(imgJewels)
 }, 20)
 
-let characterTick = 0
-
 setInterval(() => {
-    characterCtx.clearRect(0,0,characterCanvas.width, characterCanvas.height)
-    characterTick = (characterTick+1) % 2
-    let resource: HTMLImageElement
-
-    if (player2.isScared() && player1.board.matrix[0][2] === null){
-        resource = characterTick ? sphinxImgs[1] : sphinxImgs[0]
-    } else {
-        resource = player1.isScared() ? sphinxImgs[2] : sphinxImgs[0]
-    }
-
-    characterCtx.drawImage(resource, 0, 0, 231, 231, 0, 0, 150, 150)
+    leftBox.draw(player1, player2)
+    rightBox.draw(player2, player1)
 
     // time
     const timeEl = document.getElementById("match-time") as HTMLParagraphElement
@@ -114,9 +206,16 @@ setInterval(() => {
 document.addEventListener("keydown", e => {
     if (e.key === "Enter"){
         if (player1.status === PlayerStatus.PAUSE){
+            endMessage.hidden = true
             sfx.nextStage()
             loadImgJewels(sfx.stage)
             blockGenerator.reset()
+
+            // the next level replaces the loser (never the manual player)
+            const replacement = getReplacement()
+            if (replacement && player2.hasLost) setRival(replacement)
+            else if (replacement) setCpu1(replacement)
+
             match.reset()
         }
     }

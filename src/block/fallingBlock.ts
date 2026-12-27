@@ -22,9 +22,10 @@ export default class FallingBlock extends Block {
         this.jewels = [this.jewels[2], this.jewels[0], this.jewels[1]]    
     }
 
+    // the block spawns above the board (negative row), so row 0 is checked until it enters
     moveLeft(board: Board): boolean {
         if (this.col > 0) {
-            if (board.matrix[this.getBottomRow()][this.col-1] === null){
+            if (board.matrix[Math.max(this.getBottomRow(), 0)][this.col-1] === null){
                 this.col--
                 return true
             }
@@ -37,7 +38,7 @@ export default class FallingBlock extends Block {
         const boardCols = board.matrix[0].length
 
         if (this.col < boardCols){
-            if (board.matrix[this.getBottomRow()][this.col+1] === null){
+            if (board.matrix[Math.max(this.getBottomRow(), 0)][this.col+1] === null){
                 this.col++
                 return true
             }

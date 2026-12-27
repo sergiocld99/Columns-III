@@ -1,5 +1,6 @@
 import Board from "../board";
 import FallingBlock from "../block/fallingBlock";
+import BlockBurst from "../block/blockBurst";
 import { MagicStoneJewels } from "../jewel";
 import PlayerStatus from "./playerStatus";
 import NextBlock from "../block/nextBlock";
@@ -7,13 +8,34 @@ import SFX from "../sfx";
 import BlockGenerator from "../block/blockGenerator";
 import MagicStone from "../block/magicStone";
 
+const PUNISHMENT_MS = 12000
+const MAX_BLUE_SCORE = 120
+const FLIP_STEP = 0.1   // per frame, from 1 (normal) to -1 (upside down)
+
 export default abstract class Player {
     nextBlock: NextBlock
     fallingBlock: FallingBlock
     board: Board
     autoPush: boolean
     maxSpeed = 0.5
+
+    // punishments: black and white jewels, and board upside down
     poisoned = false
+    flipped = false
+    private poisonTimeout: number | undefined
+    private flipTimeout: number | undefined
+    private flipScale = 1
+
+    private blockBroken = false
+    private burst: BlockBurst | null = null
+
+    // when scared: alternate between images 1 and 2, or show only image 2
+    alternatesWhenScared = false
+
+    // times it can come back after losing, per match
+    extraLives = 0
+    private usedLives = 0
+    hasLost = false
 
     // references
     opponent: Player | null = null
@@ -65,6 +87,9 @@ export default abstract class Player {
     loop() {
         switch (this.status) {
             case PlayerStatus.FALLING_BLOCK:
+                // wait until the jewels of an attack have landed
+                if (this.board.hasDroppingJewels()) break
+                if (this.blockBroken) this.nextFallingBlock()
                 this.stepFalling()
                 break
             case PlayerStatus.CLEARING:
@@ -80,8 +105,8 @@ export default abstract class Player {
 
     protected stepFalling() {
         if (this.board.jewelsOutside.length){
-            this.sfx.playLose()
-            this.pause()
+            this.lose()
+            return
         }
 
         this.fallingBlock.row += this.speed
@@ -110,16 +135,15 @@ export default abstract class Player {
                             this.multiplier = 0
                             break
                         case MagicStoneJewels.PUSH_DOWN:
-                            // push down
-                            this.board.removeColumn(this.fallingBlock.col)
+                            // push down: the two bottom rows disappear
+                            this.board.removeBottomRows(2)
                             this.sfx.playNormalPush()
                             break
                     }
                 }
 
             } else {
-                this.sfx.playLose()
-                this.pause()
+                this.lose()
             }
 
             //this.nextFallingBlock()
@@ -149,11 +173,11 @@ export default abstract class Player {
                     this.nextBlock = new MagicStone()
                 }
 
-                // poison if multiplier if clearing chain was at least 3
+                // punish opponent if clearing chain was at least 3
                 if (this.multiplier > 11){
                     setTimeout(() => {
                         this.sfx.playPoisoned()
-                        this.opponent?.poison()
+                        this.opponent?.punish()
                     }, 500)
                 }
             }
@@ -179,25 +203,55 @@ export default abstract class Player {
             this.timesInState = 0
 
         } else {
+            this.lose()
+        }
+    }
+
+    private lose() {
+        if (this.usedLives < this.extraLives){
+            this.usedLives++
+            this.revive()
+        } else {
+            this.hasLost = true
             this.sfx.playLose()
             this.pause()
         }
     }
 
+    // empty the board and turn the opponent's upside down
+    private revive() {
+        this.burst = new BlockBurst(this.board.getJewels())
+        this.board.reset()
+        this.clearPunishments()
+        this.status = PlayerStatus.FALLING_BLOCK
+        this.nextFallingBlock()
+
+        this.sfx.playBigPush()
+        this.sfx.playPoisoned()
+        this.opponent?.flip()
+    }
+
     // ---- EFFECTS -----------------------------
 
     public breakFallingBlock(): void {
-        if (this.status === PlayerStatus.FALLING_BLOCK){
+        if (this.status === PlayerStatus.FALLING_BLOCK && !this.blockBroken){
             if (this.fallingBlock.isMagicStone()){
                 console.log("Magic Stone broken")
             }
 
-            this.nextFallingBlock()
+            // the next block appears when the jewels finish falling
+            this.blockBroken = true
+            this.burst = new BlockBurst(this.fallingBlock.jewels.map((jewel, i) => (
+                { jewel, row: this.fallingBlock.row + i, col: this.fallingBlock.col }
+            )))
             this.sfx.playBreak()
         }
     }
 
     protected abstract shouldPush(): boolean
+
+    // called when the opponent sends jewels to this board
+    protected onAttacked(): void {}
 
     private pushOpponentUsingArrow(){
         if (!this.opponent) return
@@ -205,11 +259,12 @@ export default abstract class Player {
 
         // add one mysterious jewel in each column
         for (let c=0; c<this.board.colCount; c++){
-            this.opponent.board.poisonColumn(c)
+            this.opponent.board.poisonColumn(c, c)
         }
 
         // always at the end!
         this.opponent.breakFallingBlock()
+        this.opponent.onAttacked()
     }
 
     protected pushOpponent() {
@@ -222,10 +277,13 @@ export default abstract class Player {
         // random
         let attemptsLeft = 100
         let added = 0
+        let order = 0
 
         while (this.blueScore >= 10 && --attemptsLeft > 0) {
             let randomIndex = Math.floor(Math.random() * this.board.colCount)
-            added += this.opponent.board.poisonColumn(randomIndex)
+            const placed = this.opponent.board.poisonColumn(randomIndex, order)
+            added += placed
+            order += placed
             if (added >= 2) {
                 this.updateBlueScore(-10)
                 added = 0
@@ -234,37 +292,94 @@ export default abstract class Player {
 
         // always at the end!
         this.opponent.breakFallingBlock()
+        this.opponent.onAttacked()
+    }
+
+    // random punishment, choosing the other one if there is already one active
+    protected punish(){
+        const flip = this.poisoned === this.flipped ? Math.random() < 0.5 : this.poisoned
+        if (flip) this.flip()
+        else this.poison()
     }
 
     protected poison(){
         this.poisoned = true
-        setTimeout(() => {
-            this.poisoned = false
-        }, 12000)
+        clearTimeout(this.poisonTimeout)
+        this.poisonTimeout = window.setTimeout(() => this.poisoned = false, PUNISHMENT_MS)
+    }
+
+    // visual only: the board logic and the controls do not change
+    protected flip(){
+        this.flipped = true
+        clearTimeout(this.flipTimeout)
+        this.flipTimeout = window.setTimeout(() => this.flipped = false, PUNISHMENT_MS)
+    }
+
+    isPunished(): boolean {
+        return this.poisoned || this.flipped
+    }
+
+    private clearPunishments(){
+        clearTimeout(this.poisonTimeout)
+        clearTimeout(this.flipTimeout)
+        this.poisoned = false
+        this.flipped = false
+        this.flipScale = 1
     }
 
     // -------------------------------------
 
+    // true while there is no block to control because of an attack
+    isWaitingBlock(): boolean {
+        return this.blockBroken || this.board.hasDroppingJewels()
+    }
+
     nextFallingBlock(){
+        this.blockBroken = false
         this.fallingBlock = new FallingBlock(this.nextBlock)
         this.nextBlock = this.blockGenerator.getCopy(++this.currentBlockIndex)
     }
 
     isScared(): boolean {
-        return this.poisoned || this.board.hasJewelsInRow(2,1)
+        return this.isPunished() || this.board.hasJewelsInRow(2,1)
     }
 
     drawNextBlock(imgJewels: HTMLImageElement[]) {
         this.nextCtx.clearRect(0, 0, this.nextEl.width, this.nextEl.height)
+        this.nextCtx.save()
+        this.applyFlip(this.nextCtx, this.nextEl.height)
         this.nextBlock.draw(imgJewels, this.nextCtx, this.poisoned)
+        this.nextCtx.restore()
     }
 
     drawBoard(imgJewels: HTMLImageElement[]) {
+        // turn gradually when the punishment starts or ends
+        if (this.flipped) this.flipScale = Math.max(this.flipScale - FLIP_STEP, -1)
+        else this.flipScale = Math.min(this.flipScale + FLIP_STEP, 1)
+
+        this.boardCtx.save()
+        this.applyFlip(this.boardCtx, this.boardEl.height)
+        this.drawBoardContent(imgJewels)
+        this.boardCtx.restore()
+    }
+
+    private applyFlip(ctx: CanvasRenderingContext2D, height: number) {
+        ctx.translate(0, height / 2)
+        ctx.scale(1, this.flipScale)
+        ctx.translate(0, -height / 2)
+    }
+
+    protected drawBoardContent(imgJewels: HTMLImageElement[]) {
         this.ticks++
         this.board.draw(imgJewels, this.boardCtx, this.ticks, this.poisoned)
 
-        if (this.status === PlayerStatus.FALLING_BLOCK)
+        if (this.status === PlayerStatus.FALLING_BLOCK && !this.isWaitingBlock())
             this.fallingBlock.draw(imgJewels, this.boardCtx, this.poisoned)
+
+        if (this.burst){
+            if (this.burst.isFinished()) this.burst = null
+            else this.burst.draw(imgJewels, this.boardCtx, this.poisoned)
+        }
     }
 
     clearBoardCtx(){
@@ -272,7 +387,7 @@ export default abstract class Player {
     }
 
     updateBlueScore(diff: number) {
-        this.blueScore += diff
+        this.blueScore = Math.min(this.blueScore + diff, MAX_BLUE_SCORE)
         this.blueEl.innerHTML = this.blueScore.toString()
 
         if (this.blueScore >= 30) this.blueEl.style.color = "red"
@@ -298,7 +413,10 @@ export default abstract class Player {
         this.timesInState = 0
         this.ticks = 0
         this.multiplier = 3
-        this.poisoned = false
+        this.clearPunishments()
+        this.burst = null
+        this.usedLives = 0
+        this.hasLost = false
     }
 
     pause(){

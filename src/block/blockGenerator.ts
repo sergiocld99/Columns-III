@@ -10,6 +10,12 @@ export default class BlockGenerator {
         this.reset()
     }
 
+    // changes the colors and generates new blocks
+    setColors(colors: number[]){
+        this.colors = colors
+        this.reset()
+    }
+
     reset(){
         this.blocks = []
 
