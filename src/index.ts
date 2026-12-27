@@ -65,7 +65,7 @@ function loadRivalImgs(name: string) {
 // Rivals available for player 2, from level 1 to 12 (keys match the options of the rival selector)
 const RIVALS = { Spider, Bat, Skeleton, Chest, Ghost, Snake, Zombi, Scorpion, Witch, Mommy, Sphinx, Anubis }
 type RivalName = keyof typeof RIVALS
-let rivalName: RivalName = "Sphinx"
+let rivalName: RivalName = "Anubis"
 loadRivalImgs(rivalName)
 
 // Accepts any image size: fills the box with the centered square of the image, without distortion
