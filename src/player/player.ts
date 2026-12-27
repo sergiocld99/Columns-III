@@ -133,8 +133,8 @@ export default abstract class Player {
                             this.multiplier = 0
                             break
                         case MagicStoneJewels.PUSH_DOWN:
-                            // push down
-                            this.board.removeColumn(this.fallingBlock.col)
+                            // push down: the two bottom rows disappear
+                            this.board.removeBottomRows(2)
                             this.sfx.playNormalPush()
                             break
                     }

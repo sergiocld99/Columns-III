@@ -599,14 +599,13 @@ export default class Board {
         })
     }
 
-    removeColumn(col: number){
-        for (let r=0; r<this.rowCount; r++){
-            let cell = this.matrix[r][col]
-
-            if (cell && !cell.isMagicStoneType()){
-                this.matrix[r][col] = null
-            }
-            
+    removeBottomRows(count: number){
+        for (let r=this.rowCount-count; r<this.rowCount; r++){
+            this.matrix[r].forEach((jw, c) => {
+                if (!jw || jw.isMagicStoneType()) return
+                if (!jw.mysterious) this.stats.removeOcurrence(jw.color, c)
+                this.matrix[r][c] = null
+            })
         }
     }
 }
