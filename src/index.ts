@@ -65,7 +65,7 @@ const sfx = new SFX(randInt(5)+1)
 
 // Order in which the colors are added: a match with N colors uses the first N
 const COLORS = [0, 3, 4, 5, 1, 2]
-const blockGenerator = new BlockGenerator(COLORS.slice(0, 5))
+const blockGenerator = new BlockGenerator(COLORS)
 loadImgJewels(sfx.stage)
 
 // SETUP FOR PLAYER 1 (CPU by default, replaced if manual mode is chosen)
