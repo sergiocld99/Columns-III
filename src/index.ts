@@ -168,7 +168,8 @@ setInterval(() => {
 
     // missing images fall back to the normal one, and then to the name
     const isLoaded = (img: HTMLImageElement) => img.naturalWidth > 0
-    const wanted = scared && characterTick ? rivalImgs[1] : happy ? rivalImgs[2] : rivalImgs[0]
+    let wanted = happy ? rivalImgs[2] : rivalImgs[0]
+    if (scared && (characterTick || !player2.alternatesWhenScared)) wanted = rivalImgs[1]
     const resource = [wanted, rivalImgs[0]].find(isLoaded)
 
     if (resource) drawRivalImg(resource)

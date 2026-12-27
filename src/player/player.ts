@@ -28,6 +28,9 @@ export default abstract class Player {
     private blockBroken = false
     private burst: BlockBurst | null = null
 
+    // when scared: alternate between images 1 and 2, or show only image 2
+    alternatesWhenScared = false
+
     // times it can come back after losing, per match
     extraLives = 0
     private usedLives = 0
