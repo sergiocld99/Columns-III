@@ -273,8 +273,6 @@ export default class Board {
     }
 
     private applyGravityEverywhere(): boolean {
-        const bottomRow = this.rowCount - 1
-
         // add jewels that were outside
         // array is ordered from bottom to top
         this.jewelsOutside.forEach((jo, i) => {
@@ -288,6 +286,13 @@ export default class Board {
 
         // clear jewels outside
         this.jewelsOutside = []
+
+        this.dropFloatingJewels()
+        return true
+    }
+
+    private dropFloatingJewels() {
+        const bottomRow = this.rowCount - 1
 
         for (let c=0; c<this.colCount; c++){
             let spaces = 0
@@ -303,8 +308,6 @@ export default class Board {
                 }
             }
         }
-
-        return true
     }
 
     // ----------------------------------------------------
@@ -665,6 +668,7 @@ export default class Board {
         })
     }
 
+    // everything above falls at once, including the magic stone that is being cleared
     removeBottomRows(count: number){
         for (let r=this.rowCount-count; r<this.rowCount; r++){
             this.matrix[r].forEach((jw, c) => {
@@ -673,5 +677,10 @@ export default class Board {
                 this.matrix[r][c] = null
             })
         }
+
+        this.dropFloatingJewels()
+        this.toClear = this.getJewels()
+            .filter(({ jewel }) => jewel.isMagicStoneType())
+            .map(({ row, col }): Position => [row, col])
     }
 }
