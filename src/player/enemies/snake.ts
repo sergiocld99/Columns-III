@@ -12,6 +12,7 @@ export default class Snake extends CpuPlayer {
         this.maxSpeed = 0.24
         this.errorRate = 0.10
         this.pushesWhenStuck = false
+        this.attacksWhenScared = false
     }
 
     reset(): void {

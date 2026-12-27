@@ -13,7 +13,7 @@ export default class Sphinx extends CpuPlayer {
 
     protected shouldPush(): boolean {
         if (this.blueScore < 10 || !this.opponent) return false
-        if (this.isScared() || this.opponent.isScared()) return true
+        if (this.opponent.isScared()) return true
         if (this.opponent.status === PlayerStatus.FALLING_BLOCK && !this.opponent.isWaitingBlock()){
             if (this.opponent.fallingBlock.isMagicStone() || this.opponent.fallingBlock.colorCount === 1){
                 return true

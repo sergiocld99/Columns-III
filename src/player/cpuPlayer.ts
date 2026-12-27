@@ -19,6 +19,8 @@ export default abstract class CpuPlayer extends Player {
     slowsWhenPunished = true    // half of its maximum speed during a punishment
     openingCols: number[] = []  // columns for the first blocks of the match, thrown at full speed as they come
     private openingIndex = 0
+    attacksWhenScared = true    // use the points immediately when in danger
+    private scaredAttackDone = false
     avoidedCols: number[] = []  // columns where it never places a block (except 2, where blocks appear)
 
     constructor(document: Document, preffix: string, sfx: SFX, blockGenerator: BlockGenerator, side: number){
@@ -35,8 +37,20 @@ export default abstract class CpuPlayer extends Player {
         this.timesRotated = 0
     }
 
+    loop(): void {
+        // once per block at most, so a full opponent board is not attacked on every step
+        if (this.attacksWhenScared && !this.scaredAttackDone && this.status === PlayerStatus.FALLING_BLOCK
+            && this.blueScore >= 10 && this.isScared()){
+            this.scaredAttackDone = true
+            this.pushOpponent()
+        }
+
+        super.loop()
+    }
+
     nextFallingBlock(): void {
         super.nextFallingBlock()
+        this.scaredAttackDone = false
         this.slowDown()
         this.doNotMove = false
         this.timesRotated = 0
