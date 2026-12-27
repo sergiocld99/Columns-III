@@ -1,0 +1,16 @@
+import BlockGenerator from "../../block/blockGenerator";
+import SFX from "../../sfx";
+import Sphinx from "./sphinx";
+
+// Level 12: plays like Sphinx, but comes back from the dead once per match
+export default class Anubis extends Sphinx {
+
+    constructor(document: Document, preffix: string, sfx: SFX, blockGenerator: BlockGenerator, side: number){
+        super(document, preffix, sfx, blockGenerator, side)
+        this.extraLives = 1
+    }
+
+    protected getName(): string {
+        return "Anubis"
+    }
+}

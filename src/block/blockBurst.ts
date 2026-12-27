@@ -1,9 +1,10 @@
 import { Jewel } from "../jewel";
-import Block from "./block";
 
 const BURST_MS = 750
 const FADE_FROM = 0.55
 const GRAVITY = 1500    // px/s^2
+
+export type BurstCell = { jewel: Jewel, row: number, col: number }
 
 type Shard = {
     jewel: Jewel
@@ -16,21 +17,21 @@ type Shard = {
     spin: number        // rad/s
 }
 
-// Visual effect: the jewels of a broken block split in quarters that fall to both sides
+// Visual effect: the given jewels split in quarters that fall to both sides
 export default class BlockBurst {
     private shards: Shard[] = []
     private startTime = performance.now()
 
-    constructor(block: Block){
-        block.jewels.forEach((jewel, i) => {
+    constructor(cells: BurstCell[]){
+        cells.forEach(({ jewel, row, col }) => {
             for (let q=0; q<4; q++){
                 const qx = q % 2, qy = Math.floor(q / 2)
                 const side = qx === 0 ? -1 : 1
 
                 this.shards.push({
                     jewel, qx, qy,
-                    x: block.col*50 + 15 + qx*20,
-                    y: (block.row+i)*50 + 14.5 + qy*21,
+                    x: col*50 + 15 + qx*20,
+                    y: row*50 + 14.5 + qy*21,
                     vx: side * (90 + Math.random() * 160),
                     vy: -(120 + (1-qy) * 100 + Math.random() * 120),
                     spin: side * (3 + Math.random() * 7)

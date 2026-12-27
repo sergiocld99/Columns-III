@@ -28,6 +28,10 @@ export default abstract class Player {
     private blockBroken = false
     private burst: BlockBurst | null = null
 
+    // times it can come back after losing, per match
+    extraLives = 0
+    private usedLives = 0
+
     // references
     opponent: Player | null = null
     sfx: SFX
@@ -96,8 +100,8 @@ export default abstract class Player {
 
     protected stepFalling() {
         if (this.board.jewelsOutside.length){
-            this.sfx.playLose()
-            this.pause()
+            this.lose()
+            return
         }
 
         this.fallingBlock.row += this.speed
@@ -134,8 +138,7 @@ export default abstract class Player {
                 }
 
             } else {
-                this.sfx.playLose()
-                this.pause()
+                this.lose()
             }
 
             //this.nextFallingBlock()
@@ -195,9 +198,31 @@ export default abstract class Player {
             this.timesInState = 0
 
         } else {
+            this.lose()
+        }
+    }
+
+    private lose() {
+        if (this.usedLives < this.extraLives){
+            this.usedLives++
+            this.revive()
+        } else {
             this.sfx.playLose()
             this.pause()
         }
+    }
+
+    // empty the board and turn the opponent's upside down
+    private revive() {
+        this.burst = new BlockBurst(this.board.getJewels())
+        this.board.reset()
+        this.clearPunishments()
+        this.status = PlayerStatus.FALLING_BLOCK
+        this.nextFallingBlock()
+
+        this.sfx.playBigPush()
+        this.sfx.playPoisoned()
+        this.opponent?.flip()
     }
 
     // ---- EFFECTS -----------------------------
@@ -210,7 +235,9 @@ export default abstract class Player {
 
             // the next block appears when the jewels finish falling
             this.blockBroken = true
-            this.burst = new BlockBurst(this.fallingBlock)
+            this.burst = new BlockBurst(this.fallingBlock.jewels.map((jewel, i) => (
+                { jewel, row: this.fallingBlock.row + i, col: this.fallingBlock.col }
+            )))
             this.sfx.playBreak()
         }
     }
@@ -377,6 +404,7 @@ export default abstract class Player {
         this.multiplier = 3
         this.clearPunishments()
         this.burst = null
+        this.usedLives = 0
     }
 
     pause(){

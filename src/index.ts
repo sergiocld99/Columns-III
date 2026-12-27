@@ -11,6 +11,7 @@ import Sphinx from "./player/enemies/sphinx";
 import Witch from "./player/enemies/witch";
 import Scorpion from "./player/enemies/scorpion";
 import Spider from "./player/enemies/spider";
+import Anubis from "./player/enemies/anubis";
 import Bat from "./player/enemies/bat";
 import Skeleton from "./player/enemies/skeleton";
 import Chest from "./player/enemies/chest";
@@ -61,8 +62,8 @@ function loadRivalImgs(name: string) {
     })
 }
 
-// Rivals available for player 2, from level 1 to 11 (keys match the options of the rival selector)
-const RIVALS = { Spider, Bat, Skeleton, Chest, Ghost, Snake, Zombi, Scorpion, Witch, Mommy, Sphinx }
+// Rivals available for player 2, from level 1 to 12 (keys match the options of the rival selector)
+const RIVALS = { Spider, Bat, Skeleton, Chest, Ghost, Snake, Zombi, Scorpion, Witch, Mommy, Sphinx, Anubis }
 type RivalName = keyof typeof RIVALS
 let rivalName: RivalName = "Sphinx"
 loadRivalImgs(rivalName)
