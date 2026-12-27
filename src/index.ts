@@ -131,6 +131,31 @@ function getNextRival(): RivalName | null {
     return names[names.indexOf(rivalName) + 1] ?? null
 }
 
+// END OF MATCH
+const endMessage = document.getElementById("end-message") as HTMLDivElement
+const endTitle = document.getElementById("end-title") as HTMLParagraphElement
+const endHint = document.getElementById("end-hint") as HTMLParagraphElement
+
+function showEndMessage() {
+    const nextRival = getNextRival()
+
+    if (!(player1 instanceof ManualPlayer)) {
+        endTitle.textContent = player2.hasLost ? "Ganó Sphinx (izquierda)" : `Ganó ${rivalName} (derecha)`
+        endHint.textContent = "Enter: otra partida"
+    } else if (!player2.hasLost) {
+        endTitle.textContent = "Perdiste"
+        endHint.textContent = `Enter: revancha contra ${rivalName}`
+    } else if (nextRival) {
+        endTitle.textContent = "¡Ganaste!"
+        endHint.textContent = `Enter: siguiente rival, ${nextRival}`
+    } else {
+        endTitle.textContent = "¡Completaste el juego!"
+        endHint.textContent = `Enter: otra partida contra ${rivalName}`
+    }
+
+    endMessage.hidden = false
+}
+
 function startMatch(manual: boolean) {
     // before creating the players, because they take their first blocks from the generator
     blockGenerator.setColors(COLORS.slice(0, Number(colorSelect.value)))
@@ -153,8 +178,9 @@ setInterval(() => {
     player1.loop()
     player2.loop()
 
-    if (player1.status === PlayerStatus.PAUSE){
+    if (player1.status === PlayerStatus.PAUSE && match.status !== MatchStatus.ENDED){
         match.status = MatchStatus.ENDED
+        showEndMessage()
     }
 }, 30)
 
@@ -193,6 +219,7 @@ setInterval(() => {
 document.addEventListener("keydown", e => {
     if (e.key === "Enter"){
         if (player1.status === PlayerStatus.PAUSE){
+            endMessage.hidden = true
             sfx.nextStage()
             loadImgJewels(sfx.stage)
             blockGenerator.reset()

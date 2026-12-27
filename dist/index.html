@@ -131,6 +131,29 @@
             outline: none;
         }
 
+        #end-message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            padding: 25px 40px;
+            border: 3px solid aqua;
+            background-color: rgba(0, 0, 0, 0.85);
+            color: white;
+            font-size: 20px;
+            text-align: center;
+        }
+
+        #end-message[hidden] {
+            display: none;
+        }
+
+        #end-title {
+            margin-bottom: 10px;
+            color: aqua;
+            font-size: 40px;
+        }
+
         #start-overlay .controls {
             font-size: 16px;
         }
@@ -191,6 +214,11 @@
         <button id="mode-manual">Manual vs CPU</button>
         <button id="mode-cpu">CPU vs CPU</button>
         <p class="controls">Flechas: mover y bajar | Espacio: rotar | Z: atacar</p>
+    </div>
+
+    <div id="end-message" hidden>
+        <p id="end-title"></p>
+        <p id="end-hint"></p>
     </div>
 
     <!-- Hidden Images -->
