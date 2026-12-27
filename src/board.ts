@@ -66,8 +66,8 @@ export default class Board {
 
     clearPending() : boolean {
         this.toClear.forEach(pos => {
-            let color = this.matrix[pos[0]][pos[1]]?.color
-            if (color) this.stats.removeOcurrence(color, pos[1])
+            let jw = this.matrix[pos[0]][pos[1]]
+            if (jw && !jw.mysterious) this.stats.removeOcurrence(jw.color, pos[1])
             this.matrix[pos[0]][pos[1]] = null
         })
         this.toClear = []
@@ -86,8 +86,29 @@ export default class Board {
         for (let r=1; r<this.rowCount; r++) this.checkDescendingDiagonal(r,0)
         for (let r=this.rowCount-2; r>=0; r--) this.checkAscendingDiagonal(r,0)
 
+        this.addContiguousMysterious()
         this.toClear.forEach(pos => this.matrix[pos[0]][pos[1]]?.setClearing())
         return this.toClear.length > 0
+    }
+
+    // mysterious jewels only break next to a real jewel that is being cleared
+    private addContiguousMysterious() {
+        const found = new Set<Jewel>()
+
+        // copy, because the mysterious ones added here must not break others
+        for (const [r, c] of [...this.toClear]){
+            const source = this.matrix[r][c]
+            if (!source || source.mysterious || source.isMagicStoneType()) continue
+
+            for (const [y, x] of [[r-1,c], [r+1,c], [r,c-1], [r,c+1]] as Position[]){
+                const jw = this.matrix[y]?.[x]
+
+                if (jw?.mysterious && !found.has(jw)){
+                    found.add(jw)
+                    this.toClear.push([y, x])
+                }
+            }
+        }
     }
 
     checkColumn(col: number) {
@@ -401,6 +422,7 @@ export default class Board {
             let aux = this.matrix[r][col]
             
             if (aux){
+                if (aux.mysterious) return null
                 if (res === null) res = aux
                 else if (res.color === aux.color) return res
                 else return null
@@ -533,13 +555,12 @@ export default class Board {
         }
     }
 
-    poisonColumn(colIndex: number, color: number, order = 0): number {
+    poisonColumn(colIndex: number, order = 0): number {
         for (let r=this.rowCount-1; r>=0; r--){
             let dest = this.matrix[r][colIndex]
             
             if (!dest){
-                let jw = new Jewel(color)
-                jw.mysterious = true
+                let jw = Jewel.createMysterious()
                 jw.startDrop(order)
                 this.matrix[r][colIndex] = jw
                 return 1

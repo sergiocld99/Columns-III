@@ -2,6 +2,9 @@
 export const COLOR_VARIANTS_COUNT = 6
 export const enum MagicStoneJewels { PUSH_UP = 7, CLEAR, PUSH_DOWN }
 
+// Jewels sent by an attack have no real color
+const MYSTERIOUS_COLOR = -1
+
 // Entry animation of the jewels sent by an attack
 const DROP_MS = 450
 const DROP_STAGGER_MS = 45
@@ -15,6 +18,12 @@ export class Jewel {
 
     constructor(color: number){
         this.color = color
+    }
+
+    static createMysterious(): Jewel {
+        const jw = new Jewel(MYSTERIOUS_COLOR)
+        jw.mysterious = true
+        return jw
     }
 
     setClearing(){
@@ -44,7 +53,7 @@ export class Jewel {
     }
 
     equals(other: Jewel) : boolean {
-        return other && other.color === this.color
+        return other && !this.mysterious && other.color === this.color
     }
 
     isMagicStoneType(){
@@ -64,7 +73,7 @@ export class Jewel {
     }
 
     getImage(imgs: HTMLImageElement[], bw: boolean): HTMLImageElement {
-        if (this.mysterious && !this.clearing) return imgs[6]
+        if (this.mysterious) return imgs[6]
         if (this.isMagicStoneType()) return imgs[this.color]
         return imgs[(bw ? 10:0) + this.color]
     }

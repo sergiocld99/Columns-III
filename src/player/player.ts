@@ -253,7 +253,7 @@ export default abstract class Player {
 
         // add one mysterious jewel in each column
         for (let c=0; c<this.board.colCount; c++){
-            this.opponent.board.poisonColumn(c, this.blockGenerator.getRandomColor(), c)
+            this.opponent.board.poisonColumn(c, c)
         }
 
         // always at the end!
@@ -274,7 +274,7 @@ export default abstract class Player {
 
         while (this.blueScore >= 10 && --attemptsLeft > 0) {
             let randomIndex = Math.floor(Math.random() * this.board.colCount)
-            const placed = this.opponent.board.poisonColumn(randomIndex, this.blockGenerator.getRandomColor(), order)
+            const placed = this.opponent.board.poisonColumn(randomIndex, order)
             added += placed
             order += placed
             if (added >= 2) {
