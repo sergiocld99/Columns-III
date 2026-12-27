@@ -105,7 +105,7 @@ player2.drawNextBlock(imgJewels)
 player1.opponent = player2
 player2.opponent = player1
 
-let match = new Match(sfx, player1, player2)
+const match = new Match(sfx, player1, player2)
 
 // MODE SELECTION
 // The match starts on click because browsers block audio until the user interacts with the page
@@ -115,6 +115,22 @@ const rivalSelect = document.getElementById("rival-select") as HTMLSelectElement
 const colorSelect = document.getElementById("color-select") as HTMLSelectElement
 const cpuButton = document.getElementById("mode-cpu") as HTMLButtonElement
 
+function setRival(name: RivalName) {
+    rivalName = name
+    loadRivalImgs(name)
+    player2 = new RIVALS[name](document, "right", sfx, blockGenerator, 1)
+
+    player1.opponent = player2
+    player2.opponent = player1
+    match.setPlayers(player1, player2)
+}
+
+// next level, or null if the current rival is the last one
+function getNextRival(): RivalName | null {
+    const names = Object.keys(RIVALS) as RivalName[]
+    return names[names.indexOf(rivalName) + 1] ?? null
+}
+
 function startMatch(manual: boolean) {
     // before creating the players, because they take their first blocks from the generator
     blockGenerator.setColors(COLORS.slice(0, Number(colorSelect.value)))
@@ -122,13 +138,7 @@ function startMatch(manual: boolean) {
     if (manual) player1 = new ManualPlayer(document, "left", sfx, blockGenerator)
     else player1 = new Sphinx(document, "left", sfx, blockGenerator, 0)
 
-    rivalName = rivalSelect.value as RivalName
-    loadRivalImgs(rivalName)
-    player2 = new RIVALS[rivalName](document, "right", sfx, blockGenerator, 1)
-
-    player1.opponent = player2
-    player2.opponent = player1
-    match = new Match(sfx, player1, player2)
+    setRival(rivalSelect.value as RivalName)
 
     startOverlay.remove()
     match.start()
@@ -186,6 +196,11 @@ document.addEventListener("keydown", e => {
             sfx.nextStage()
             loadImgJewels(sfx.stage)
             blockGenerator.reset()
+
+            // in manual mode, winning leads to the next level
+            const nextRival = getNextRival()
+            if (player1 instanceof ManualPlayer && player2.hasLost && nextRival) setRival(nextRival)
+
             match.reset()
         }
     }

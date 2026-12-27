@@ -34,6 +34,7 @@ export default abstract class Player {
     // times it can come back after losing, per match
     extraLives = 0
     private usedLives = 0
+    hasLost = false
 
     // references
     opponent: Player | null = null
@@ -210,6 +211,7 @@ export default abstract class Player {
             this.usedLives++
             this.revive()
         } else {
+            this.hasLost = true
             this.sfx.playLose()
             this.pause()
         }
@@ -413,6 +415,7 @@ export default abstract class Player {
         this.clearPunishments()
         this.burst = null
         this.usedLives = 0
+        this.hasLost = false
     }
 
     pause(){
