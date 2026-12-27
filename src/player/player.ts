@@ -9,6 +9,7 @@ import BlockGenerator from "../block/blockGenerator";
 import MagicStone from "../block/magicStone";
 
 const PUNISHMENT_MS = 12000
+const MAX_BLUE_SCORE = 120
 const FLIP_STEP = 0.1   // per frame, from 1 (normal) to -1 (upside down)
 
 export default abstract class Player {
@@ -386,7 +387,7 @@ export default abstract class Player {
     }
 
     updateBlueScore(diff: number) {
-        this.blueScore += diff
+        this.blueScore = Math.min(this.blueScore + diff, MAX_BLUE_SCORE)
         this.blueEl.innerHTML = this.blueScore.toString()
 
         if (this.blueScore >= 30) this.blueEl.style.color = "red"
