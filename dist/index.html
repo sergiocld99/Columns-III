@@ -66,6 +66,15 @@
             text-align: right;
         }
 
+        .win-streak {
+            width: 90px;
+            color: gold;
+            font-size: 18px;
+            line-height: 20px;
+            text-align: center;
+            overflow-wrap: anywhere;
+        }
+
         .time-box {
             min-width: 150px;
             min-height: 50px;
@@ -142,7 +151,7 @@
 
         #end-message {
             position: fixed;
-            top: 50%;
+            top: calc(50% - 255px);  /* over the next blocks, to keep the stars visible */
             left: 50%;
             transform: translate(-50%, -50%);
             padding: 25px 40px;
@@ -178,12 +187,14 @@
                 <canvas class="board next-board" width="50px" height="150px"></canvas>
                 <p class="board blue-score">0</p>
                 <p class="board white-score">0</p>
+                <p class="win-streak"></p>
             </div>
             <span style="min-width: 40px;"></span>
             <div class="player-stats" id="right_stats">
                 <canvas class="board next-board" width="50px" height="150px"></canvas>
                 <p class="board blue-score">0</p>
                 <p class="board white-score">0</p>
+                <p class="win-streak"></p>
             </div>
         </div>
 

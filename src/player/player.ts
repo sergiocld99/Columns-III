@@ -10,6 +10,7 @@ import MagicStone from "../block/magicStone";
 
 const PUNISHMENT_MS = 12000
 const MAX_BLUE_SCORE = 120
+const MAX_STARS = 10      // two lines, a longer streak is shown as a number
 const FLIP_STEP = 0.1   // per frame, from 1 (normal) to -1 (upside down)
 
 export default abstract class Player {
@@ -37,6 +38,9 @@ export default abstract class Player {
     private usedLives = 0
     hasLost = false
 
+    // matches won in a row, it is kept between matches
+    private winStreak = 0
+
     // references
     opponent: Player | null = null
     sfx: SFX
@@ -48,6 +52,7 @@ export default abstract class Player {
     nextEl: HTMLCanvasElement
     blueEl: HTMLParagraphElement
     whiteEl: HTMLParagraphElement
+    streakEl: HTMLParagraphElement
 
     // context
     boardCtx: CanvasRenderingContext2D
@@ -77,11 +82,15 @@ export default abstract class Player {
         this.statsEl = document.getElementById(`${preffix}_stats`) as HTMLDivElement
         this.blueEl = this.statsEl.getElementsByClassName("blue-score")[0] as HTMLParagraphElement
         this.whiteEl = this.statsEl.getElementsByClassName("white-score")[0] as HTMLParagraphElement
+        this.streakEl = this.statsEl.getElementsByClassName("win-streak")[0] as HTMLParagraphElement
         this.nextEl = this.statsEl.getElementsByClassName("next-board")[0] as HTMLCanvasElement
         this.nextCtx = this.nextEl.getContext("2d")!
 
         this.boardEl = document.getElementById(`${preffix}_board`) as HTMLCanvasElement
         this.boardCtx = this.boardEl.getContext("2d")!
+
+        // clear the stars of the previous player on this side
+        this.setWinStreak(0)
     }
 
     loop() {
@@ -213,9 +222,16 @@ export default abstract class Player {
             this.revive()
         } else {
             this.hasLost = true
+            this.setWinStreak(0)
+            this.opponent?.setWinStreak(this.opponent.winStreak + 1)
             this.sfx.playLose()
             this.pause()
         }
+    }
+
+    private setWinStreak(count: number) {
+        this.winStreak = count
+        this.streakEl.textContent = count > MAX_STARS ? `★ x${count}` : "★".repeat(count)
     }
 
     // empty the board and turn the opponent's upside down
