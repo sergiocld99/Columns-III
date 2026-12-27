@@ -4,6 +4,9 @@ import { COLOR_VARIANTS_COUNT, Jewel, MagicStoneJewels } from "../jewel";
 import SFX from "../sfx";
 import { randInt } from "../utils";
 import Player from "./player";
+import PlayerStatus from "./playerStatus";
+
+const OPENING_SPEED = 0.50
 
 export default abstract class CpuPlayer extends Player {
     auxTicks = 0
@@ -14,6 +17,8 @@ export default abstract class CpuPlayer extends Player {
     errorRate = 0   // probability of choosing a random column
     pushesWhenStuck = true  // attack early if there is no good column for the block
     slowsWhenPunished = true    // half of its maximum speed during a punishment
+    openingCols: number[] = []  // columns for the first blocks of the match, thrown at full speed as they come
+    private openingIndex = 0
     avoidedCols: number[] = []  // columns where it never places a block (except 2, where blocks appear)
 
     constructor(document: Document, preffix: string, sfx: SFX, blockGenerator: BlockGenerator, side: number){
@@ -22,6 +27,7 @@ export default abstract class CpuPlayer extends Player {
     }
 
     reset(): void {
+        this.openingIndex = 0
         super.reset()
         this.doNotMove = false
         this.targetCol = -1
@@ -35,6 +41,12 @@ export default abstract class CpuPlayer extends Player {
         this.doNotMove = false
         this.timesRotated = 0
         this.targetCol = -1
+
+        if (this.isOpening()){
+            this.targetCol = this.openingCols[this.openingIndex]
+            this.speed = OPENING_SPEED
+            return
+        }
 
         // mistake: any column with space
         if (Math.random() < this.errorRate){
@@ -120,8 +132,20 @@ export default abstract class CpuPlayer extends Player {
         }
     }
 
+    private isOpening(): boolean {
+        return this.openingIndex < this.openingCols.length && !this.fallingBlock.isMagicStone()
+    }
+
     stepFalling(){
+        const opening = this.isOpening()
         super.stepFalling()
+
+        // only placed blocks count: if an attack breaks one, its column is repeated
+        if (opening && this.status === PlayerStatus.CLEARING){
+            this.openingIndex++
+            return
+        }
+
         this.auxTicks++
 
         if (this.auxTicks >= 5 && this.fallingBlock.row > -2.5 && !this.doNotMove){
@@ -146,6 +170,8 @@ export default abstract class CpuPlayer extends Player {
                 this.doNotMove = true
             }
         }
+
+        if (opening) return
 
         if (this.auxTicks % 5 === 0){
             let topCell = this.board.getTopCell(this.fallingBlock.col)
