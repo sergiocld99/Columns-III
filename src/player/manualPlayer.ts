@@ -3,8 +3,12 @@ import { COLOR_VARIANTS_COUNT } from "../jewel";
 import SFX from "../sfx";
 import Player from "./player";
 
+const NORMAL_SPEED = 0.07    // slower than the CPUs, to have time to move when there is little space
+const FAST_SPEED = 0.5       // while pressing down
+
 export default class ManualPlayer extends Player {
     pressingDown = false
+    speed = NORMAL_SPEED
 
     constructor(document: Document, preffix: string, sfx: SFX, blockGenerator: BlockGenerator){
         super(document, preffix, sfx, blockGenerator, false)
@@ -30,9 +34,9 @@ export default class ManualPlayer extends Player {
         super.stepFalling()
 
         if (this.pressingDown){
-            this.speed = 0.5
+            this.speed = FAST_SPEED
         } else {
-            this.speed = 0.1
+            this.speed = NORMAL_SPEED
         }
     }
 
