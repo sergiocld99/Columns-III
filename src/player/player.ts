@@ -38,6 +38,9 @@ export default abstract class Player {
     private usedLives = 0
     hasLost = false
 
+    // only for CPUs: a bit slower after each minute of the match
+    tiresOverTime = false
+
     // matches won in a row, it is kept between matches
     private winStreak = 0
 
@@ -265,6 +268,9 @@ export default abstract class Player {
     }
 
     protected abstract shouldPush(): boolean
+
+    // called after each minute of the match
+    onMinutePassed(): void {}
 
     // called when the opponent sends jewels to this board
     protected onAttacked(): void {}

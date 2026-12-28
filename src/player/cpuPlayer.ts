@@ -7,6 +7,9 @@ import Player from "./player";
 import PlayerStatus from "./playerStatus";
 
 const OPENING_SPEED = 0.50
+const SLOW_SPEED = 0.10
+const TIRED_STEP = 0.05         // part of its speed lost per minute
+const MIN_SPEED_FACTOR = 0.5    // it never gets slower than this
 
 export default abstract class CpuPlayer extends Player {
     auxTicks = 0
@@ -21,6 +24,7 @@ export default abstract class CpuPlayer extends Player {
     slowsWhenPunished = true    // half of its maximum speed during a punishment
     openingCols: number[] = []  // columns for the first blocks of the match, thrown at full speed as they come
     private openingIndex = 0
+    private speedFactor = 1     // decreases every minute if it gets tired
     attacksWhenScared = true    // use the points immediately when in danger
     private scaredAttackDone = false
     avoidedCols: number[] = []  // columns where it never places a block (except 2, where blocks appear)
@@ -32,11 +36,16 @@ export default abstract class CpuPlayer extends Player {
 
     reset(): void {
         this.openingIndex = 0
+        this.speedFactor = 1
         super.reset()
         this.doNotMove = false
         this.targetCol = -1
-        this.speed = 0.10
+        this.slowDown()
         this.timesRotated = 0
+    }
+
+    onMinutePassed(): void {
+        if (this.tiresOverTime) this.speedFactor = Math.max(this.speedFactor - TIRED_STEP, MIN_SPEED_FACTOR)
     }
 
     loop(): void {
@@ -63,7 +72,7 @@ export default abstract class CpuPlayer extends Player {
 
         if (this.isOpening()){
             this.targetCol = this.openingCols[this.openingIndex]
-            this.speed = OPENING_SPEED
+            this.speed = OPENING_SPEED * this.speedFactor
             return
         }
 
@@ -268,12 +277,12 @@ export default abstract class CpuPlayer extends Player {
 
     private speedUp(){
         if (this.fallingBlock.row > this.getMinRowForSpeeding()){
-            this.speed = this.maxSpeed / (this.slowsWhenPunished && this.isPunished() ? 2 : 1)
+            this.speed = this.speedFactor * this.maxSpeed / (this.slowsWhenPunished && this.isPunished() ? 2 : 1)
         }
     }
 
     private slowDown(){
-        this.speed = 0.10
+        this.speed = SLOW_SPEED * this.speedFactor
     }
 
     protected drawBoardContent(imgJewels: HTMLImageElement[]): void {

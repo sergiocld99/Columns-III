@@ -69,6 +69,7 @@ const sfx = new SFX(randInt(5)+1)
 // Order in which the colors are added: a match with N colors uses the first N
 const COLORS = [0, 3, 4, 5, 1, 2]
 const blockGenerator = new BlockGenerator(COLORS)
+let rivalGenerator = blockGenerator     // player 2 only has its own one if it plays with other colors
 loadImgJewels(sfx.stage)
 
 // SETUP FOR PLAYER 1 (CPU by default, replaced if manual mode is chosen)
@@ -97,7 +98,8 @@ const cpuButton = document.getElementById("mode-cpu") as HTMLButtonElement
 function setRival(name: RivalName) {
     rivalName = name
     rightBox.load(name)
-    player2 = new RIVALS[name](document, "right", sfx, blockGenerator, 1)
+    player2 = new RIVALS[name](document, "right", sfx, rivalGenerator, 1)
+    player2.tiresOverTime = player1 instanceof ManualPlayer
 
     player1.opponent = player2
     player2.opponent = player1
@@ -162,7 +164,11 @@ function showEndMessage() {
 
 function startMatch(manual: boolean) {
     // before creating the players, because they take their first blocks from the generator
-    blockGenerator.setColors(COLORS.slice(0, Number(colorSelect.value)))
+    const colorCount = Number(colorSelect.value)
+    blockGenerator.setColors(COLORS.slice(0, colorCount))
+
+    // against a manual player, the CPU always uses all the colors
+    if (manual && colorCount < COLORS.length) rivalGenerator = new BlockGenerator(COLORS)
 
     if (manual) player1 = new ManualPlayer(document, "left", sfx, blockGenerator)
     else setCpu1(cpu1Select.value as RivalName)
@@ -214,6 +220,7 @@ document.addEventListener("keydown", e => {
             sfx.nextStage()
             loadImgJewels(sfx.stage)
             blockGenerator.reset()
+            if (rivalGenerator !== blockGenerator) rivalGenerator.reset()
 
             // the next level replaces the loser (never the manual player)
             const replacement = getReplacement()

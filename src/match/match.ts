@@ -40,6 +40,7 @@ export default class Match {
         this.clockInterval = window.setInterval(() => {
             if (this.players[0].status != PlayerStatus.PAUSE && this.players[0].status != PlayerStatus.WAITING){
                 this.timeInSeconds++
+                if (this.timeInSeconds % 60 === 0) this.players.forEach(p => p.onMinutePassed())
             }
         }, 1000)
     }
